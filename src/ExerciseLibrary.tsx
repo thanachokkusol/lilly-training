@@ -7,6 +7,7 @@ import { catalogMachineId, equipmentLabels, loadCatalog, machineFromCatalog, mac
 import { gymName, gymsFor } from "./gyms";
 import { categoryLabel, muscleLabels, muscleText } from "./muscles";
 import type { Entry } from "./types";
+import { anatomyGuides } from "./anatomyGuides";
 
 /** undefined while loading, null when it could not be read. */
 export function useCatalog(needed = true) {
@@ -26,6 +27,12 @@ export async function ensureCatalogMachine(item: CatalogItem, gym: string): Prom
 }
 const subtitle = (item: CatalogItem) => `${categoryLabel(item.primary)} · ${equipmentLabels[item.equipment]}`;
 export const catalogImageUrl = (file: string) => `${import.meta.env.BASE_URL}catalog/${file}`;
+export const anatomyGuideFor = (id?: string) => id ? anatomyGuides[id] : undefined;
+export const anatomyImageUrl = (file: string) => `${import.meta.env.BASE_URL}anatomy-guides/${file}`;
+export const catalogPreviewUrl = (item: CatalogItem) => {
+  const anatomy = anatomyGuideFor(item.id);
+  return anatomy ? anatomyImageUrl(anatomy.file) : item.images?.[0] ? catalogImageUrl(item.images[0]) : undefined;
+};
 
 export function ImageCredit() {
   return (
@@ -35,10 +42,21 @@ export function ImageCredit() {
     </small>
   );
 }
+export function AnatomyGuide({ catalogId }: { catalogId?: string }) {
+  const guide = anatomyGuideFor(catalogId);
+  if (!guide) return null;
+  return (
+    <figure className="anatomy-guide">
+      <img loading="lazy" decoding="async" src={anatomyImageUrl(guide.file)}
+        alt={guide.description} />
+      {guide.caption && <figcaption>{guide.caption}</figcaption>}
+    </figure>
+  );
+}
 function Steps({ item, images }: { item: CatalogItem; images: boolean }) {
   return (
     <>
-      {images && item.images && (
+      {images && item.images && !anatomyGuides[item.id] && (
         <figure className="catalog-images">
           {item.images.map((file) => <img key={file} loading="lazy" src={catalogImageUrl(file)} alt={`${item.th} ภาพประกอบ`} />)}
           <figcaption><ImageCredit /></figcaption>
@@ -78,6 +96,7 @@ export function CatalogDetail({ item, close, openMachine }: { item: CatalogItem;
   return (
     <Modal title={item.th} close={close}>
       <div className="detail-body">
+        <AnatomyGuide catalogId={item.id} />
         <div className="focus-title">
           <small>{subtitle(item)} · {recordLabels[item.record]}</small>
           <h3>{item.th}</h3>
@@ -125,9 +144,10 @@ export function CatalogDetail({ item, close, openMachine }: { item: CatalogItem;
 
 function CatalogRow({ item, entries, onClick, add }: { item: CatalogItem; entries: Entry[]; onClick: () => void; add?: boolean }) {
   const places = [...new Set(machinesOf(entries, item.id).map((e) => gymName(entries, e.data.gym)))];
+  const preview = catalogPreviewUrl(item);
   return (
     <button type="button" className="catalog-row" onClick={onClick}>
-      {item.images ? <img loading="lazy" src={catalogImageUrl(item.images[0])} alt="" /> : <span className="catalog-icon"><Dumbbell size={20} aria-hidden="true" /></span>}
+      {preview ? <img loading="lazy" src={preview} alt="" /> : <span className="catalog-icon"><Dumbbell size={20} aria-hidden="true" /></span>}
       <span>
         <strong>{item.th}</strong>
         <small>{item.en}</small>
@@ -152,7 +172,7 @@ export function CatalogSearch({ query, gym, choose }: { query: string; gym: stri
         await refresh();
         choose(machine);
       })} />)}
-      {found.some((item) => item.images) && <ImageCredit />}
+      {found.some((item) => item.images && !anatomyGuideFor(item.id)) && <ImageCredit />}
     </div>
   );
 }

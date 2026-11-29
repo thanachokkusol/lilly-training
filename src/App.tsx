@@ -146,8 +146,8 @@ import StrengthTile from "./StrengthTile";
 import SetTable from "./SetTable";
 import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound";
 import { copyText } from "./clipboard";
-import WorkoutSummary, { MachineInsights, WorkoutNumbers } from "./WorkoutSummary";
-import { CatalogDetail, CatalogSearch, CatalogSteps, HowTo, ImageCredit, catalogImageUrl, useCatalog } from "./ExerciseLibrary";
+import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
+import { CatalogDetail, CatalogSearch, ImageCredit, anatomyGuideFor, anatomyImageUrl, catalogPreviewUrl, useCatalog } from "./ExerciseLibrary";
 import { equipmentLabels, matchesExercise, noGym, mergedHowTo, searchCatalog, type CatalogItem } from "./catalog";
 import { catalogLinks } from "./catalogLinks";
 import { identifiedJettMachine, isPendingMachine, jettIdentification, withoutDuplicateJettCards } from "./pendingMachines";
@@ -1610,7 +1610,12 @@ function machineVariants(entries: Entry[], machine: Machine, includeCatalog = fa
 
 function MachineCover({ entry, entries }: { entry: Entry; entries: Entry[] }) {
   const m = entry.data as Machine;
-  const coverPhoto = machinePhotoIds(entries, entry.id, m).main;
+  const { main, photos } = machinePhotoIds(entries, entry.id, m);
+  const anatomy = anatomyGuideFor(catalogIdOf(m));
+  const coverPhoto = anatomy && main?.startsWith("guide-photo-")
+    ? photos.find((photo) => !photo.id.startsWith("guide-photo-"))?.id : main;
+  if (anatomy) return coverPhoto ? <Photo id={coverPhoto} alt={m.name} lazy /> :
+    <img loading="lazy" src={anatomyImageUrl(anatomy.file)} alt={anatomy.description} />;
   const guide = m.gym === homeGym ? exerciseGuide(m.name) : undefined;
   const frame = guide ? exerciseGuideFrames(guide)[0] : 0;
   const replaced = coverPhoto === `guide-photo-${entry.id}-0` && frame !== 0;
@@ -1624,7 +1629,13 @@ function MachinePhoto({ id }: { id: string }) {
   const { entries } = useData();
   const entry = entries.find((e) => e.id === id && e.kind === "machine");
   if (!entry) return <Photo alt="เครื่อง" />;
-  const { main } = machinePhotoIds(entries, id, entry.data);
+  const { main, photos } = machinePhotoIds(entries, id, entry.data);
+  const anatomy = anatomyGuideFor(catalogIdOf(entry.data));
+  if (anatomy) {
+    const realPhoto = main?.startsWith("guide-photo-") ? photos.find((photo) => !photo.id.startsWith("guide-photo-"))?.id : main;
+    return realPhoto ? <Photo id={realPhoto} alt={entry.data.name} /> :
+      <img loading="lazy" src={anatomyImageUrl(anatomy.file)} alt={anatomy.description} />;
+  }
   const guide = entry.data.gym === homeGym && (!main || main.startsWith("guide-photo-")) ? exerciseGuide(entry.data.name) : undefined;
   return guide ? <>{exerciseGuideFrames(guide).map((frame) => (
     <img key={frame} src={`${import.meta.env.BASE_URL}exercise-guides/${guide}/${frame}.jpg`} alt={`${entry.data.name} ภาพ ${frame + 1}`} />
@@ -1682,13 +1693,15 @@ function exerciseGallery(entries: Entry[], id: string): GalleryItem[] {
   const own = entries.find((e) => e.id === id && e.kind === "machine");
   if (!own) return [];
   const variants = exerciseVariants(entries, own);
+  const anatomy = anatomyGuideFor(catalogIdOf(own.data));
   const mine: GalleryItem[] = [], guides: GalleryItem[] = [], others: GalleryItem[] = [];
   for (const v of [own, ...variants.filter((x) => x.id !== id)]) {
-    const guide = v.data.gym !== "Jett" ? exerciseGuide(v.data.name) : undefined;
+    const guide = !anatomy && v.data.gym !== "Jett" ? exerciseGuide(v.data.name) : undefined;
     const { photos } = machinePhotoIds(entries, v.id, v.data);
     for (const p of photos) {
       const frame = p.id.startsWith("guide-photo-") ? p.id.slice(p.id.lastIndexOf("-") + 1) : null;
       if (frame !== null) {
+        if (anatomy) continue;
         if (guide && !exerciseGuideFrames(guide).includes(Number(frame))) continue;
         guides.push({ key: `guide:${guide ?? v.id}:${frame}`, photoId: p.id, label: "ภาพประกอบ", machineId: v.id });
       } else (v.id === id ? mine : others).push({ key: p.id, photoId: p.id, label: variantLabel(entries, v, variants), machineId: v.id });
@@ -1698,6 +1711,10 @@ function exerciseGallery(entries: Entry[], id: string): GalleryItem[] {
         guides.push({ key: `guide:${guide}:${frame}`, src: `${import.meta.env.BASE_URL}exercise-guides/${guide}/${frame}.jpg`,
           label: "ภาพประกอบ", machineId: v.id });
   }
+  if (anatomy) guides.push({
+    key: `anatomy:${anatomy.file}`, src: anatomyImageUrl(anatomy.file),
+    label: anatomy.label ?? "ภาพสาธิตท่า", machineId: id,
+  });
   const seen = new Set<string>();
   return [...mine, ...guides, ...others].filter((item) => !seen.has(item.key) && seen.add(item.key));
 }
@@ -1896,16 +1913,19 @@ function Machines() {
         {machines.slice(0, shown).map((e) => (
           <MachineTile key={e.id} e={e} category={machineCategory(e.data)} onClick={() => setSelected(e.id)} />
         ))}
-        {visibleCatalog.map((item) => (
+        {visibleCatalog.map((item) => {
+          const preview = catalogPreviewUrl(item);
+          return (
           <StrengthTile key={item.id} name={item.th} thai={item.en} group={categoryLabel(item.primary)} location={noGym}
-            photo={item.images?.[0] ? <img loading="lazy" src={catalogImageUrl(item.images[0])} alt="" /> :
+            photo={preview ? <img loading="lazy" src={preview} alt="" /> :
               <div className="photo-empty"><Dumbbell size={36} aria-hidden="true" /></div>}
             onClick={() => setCatalogSelection(item)}>
             <div className="last-load"><span>{equipmentLabels[item.equipment]}</span><ArrowUpRight size={17} /></div>
           </StrengthTile>
-        ))}
+          );
+        })}
       </div>
-      {visibleCatalog.some((item) => item.images?.length) && <ImageCredit />}
+      {visibleCatalog.some((item) => item.images?.length && !anatomyGuideFor(item.id)) && <ImageCredit />}
       {remaining > 0 && <button className="secondary wide" onClick={() => setShown(shown + 40)}>แสดงเพิ่ม ({remaining})</button>}
       {!machines.length && !catalogCards.length && <Empty
         text={gym && gym !== noGym ? "ไม่พบท่าในสถานที่นี้" :
@@ -1947,7 +1967,7 @@ function MachineDetail({ id, close, selectMachine }: {
     if (cloudVersion) void machineEditor(id).then((found) => { if (live) setEditor(found); });
     return () => { live = false; };
   }, [id, cloudVersion]);
-  const guide = e && e.data.gym !== "Jett" ? exerciseGuide(e.data.name) : undefined;
+  const guide = e && e.data.gym !== "Jett" && !anatomyGuideFor(catalogIdOf(e.data)) ? exerciseGuide(e.data.name) : undefined;
   const hasBundledPhotos = !guide || exerciseGuideFrames(guide).every((frame) =>
     entries.some((item) => item.id === `guide-photo-${id}-${frame}`),
   );
@@ -1971,7 +1991,9 @@ function MachineDetail({ id, close, selectMachine }: {
           x.data.date === today(),
       )
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  const { photos, main: mainPhoto } = machinePhotoIds(entries, id, m);
+  const { photos, main: preferredPhoto } = machinePhotoIds(entries, id, m);
+  const mainPhoto = anatomyGuideFor(catalogIdOf(m)) && preferredPhoto?.startsWith("guide-photo-")
+    ? photos.find((photo) => !photo.id.startsWith("guide-photo-"))?.id : preferredPhoto;
   const variants = exerciseVariants(entries, e);
   // All gyms' pictures in one row; the buttons below act on a picture of this machine only.
   const gallery = exerciseGallery(entries, id);
@@ -2111,7 +2133,8 @@ function MachineDetail({ id, close, selectMachine }: {
               <button
                 key={g.key}
                 className={!!g.photoId && g.photoId === mainPhoto ? "main" : ""}
-                aria-label={!!g.photoId && g.photoId === mainPhoto ? "รูปหลัก" : g.machineId === id ? "เปิดรูปเครื่อง" : `เปิดรูป ${g.label}`}
+                aria-label={!!g.photoId && g.photoId === mainPhoto ? "รูปหลัก" :
+                  g.photoId && g.machineId === id ? "เปิดรูปเครื่อง" : `เปิดรูป ${g.label}`}
                 aria-pressed={g.key === shownKey}
                 onClick={() => setPreviewId(g.key)}
               >
@@ -4669,6 +4692,7 @@ function SessionView({ source, close }: { source: Entry; close: () => void }) {
         </p>
         {session.summary && <div className="notice preserve">{session.summary}</div>}
         {session.source && <p className="muted">{session.source}</p>}
+        {session.status !== "draft" && <WorkoutMuscles session={session} entries={entries} />}
         <div className="exercise-list">
           {session.exercises.map((x, i) => {
             const m = entries.find((e) => e.id === x.machineId)?.data as Machine | undefined;
@@ -5083,6 +5107,7 @@ function SessionEditorForm({
               <button className="primary" onClick={() => setStretchProgram("open")}>เปิดตัวจับเวลา Stretch · {stretchIds.length} ท่า</button>
             )}
             {s.source && <p className="muted">{s.source}</p>}
+            {s.status !== "draft" && <WorkoutMuscles session={s} entries={entries} />}
             {s.status !== "draft" && s.exercises.length > 0 && (
               <button className="secondary" onClick={() => setSummary({ ...source, data: s })}>ดูสรุปและกล้ามเนื้อ</button>
             )}
@@ -5181,6 +5206,10 @@ function SessionEditorForm({
                     )}
                     {inline && (
                       <div className="exercise-sets">
+                        {s.status === "draft" && m && <details className="live-exercise-muscles">
+                          <summary>ท่านี้ได้อะไร</summary>
+                          <ExerciseMuscleMap machine={m} />
+                        </details>}
                         <SetTable x={x} prefix={`${name} `} showRpe={showRpe()}
                           previous={previousExercise(entries, x.machineId, { id, date: s.date })?.exercise}
                           unit={x.loadMode === "per-side" || x.sets.some((a) => a.enteredAs === "perSide") ? "perSide" : "total"}
@@ -5435,6 +5464,10 @@ function ExerciseFocus({
         </span>
       </div>
       <FocusGallery machineId={x.machineId} />
+      {m && !isStretch(x.machineId) && <section>
+        <h4>ท่านี้ได้อะไร</h4>
+        <ExerciseMuscleMap machine={m} />
+      </section>}
       <div className="focus-title">
         <small>
           {m && gymName(entries, m.gym)} · {m && categoryLabel(categoryOf(m))} · {loadLabel(x.loadMode)}

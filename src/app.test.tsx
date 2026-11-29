@@ -122,10 +122,8 @@ it("shows both workout types on the actual date and opens the day's details", as
   expect(screen.getByRole("button", { name: `${dateLabel(date)} · Strength และ Cardio` })).toBeTruthy();
 });
 it.each([
-  ["Goblet Squat", "home-goblet-squat", 2],
   ["Two-Hand Kettlebell Swing", "home-kb-swing", 2],
   ["Kettlebell Upright Row", "home-kb-upright-row", 1],
-  ["Push-up", "home-push-up", 2],
   ["Forward Lunge", "home-forward-lunge", 2],
   ["Dumbbell Concentration Curl", "home-db-concentration-curl", 2],
   ["Dumbbell Reverse Curl", "home-db-reverse-curl", 2],
@@ -165,6 +163,50 @@ it.each([
     Reflect.deleteProperty(URL, "revokeObjectURL");
   }
 });
+it("replaces stored Goblet Squat illustrations while keeping uploaded machine pictures", async () => {
+  const id = "home-goblet-squat";
+  await save("photo", { label: "ภาพสาธิตเก่า", mime: "image/jpeg", machineId: id }, `guide-photo-${id}-0`);
+  await save("photo", { label: "รูปจากสมาชิก", mime: "image/jpeg", machineId: id }, "member-goblet-photo");
+  location.hash = "#machines";
+  render(<App />);
+  fireEvent.change(await screen.findByLabelText("ฟิตเนส"), { target: { value: "ที่บ้าน" } });
+  fireEvent.click(await screen.findByRole("heading", { name: "Goblet Squat" }));
+  const dialog = await topDialog();
+  expect(dialog.getAllByRole("button", { name: /^(รูปหลัก|เปิดรูปเครื่อง)$/ })).toHaveLength(1);
+  fireEvent.click(dialog.getByRole("button", { name: "เปิดรูป ภาพสาธิตท่า" }));
+  expect(dialog.getByRole("img", { name: "Goblet Squat · ภาพสาธิตท่า" }).getAttribute("src"))
+    .toContain("/anatomy-guides/goblet-squat.jpg");
+  expect(dialog.getByRole("heading", { name: "วิธีเล่น" }).parentElement?.querySelector("img")).toBeNull();
+  expect(dialog.getByLabelText("เลือกรูป")).toBeTruthy();
+  await waitFor(async () => {
+    const photos = (await allEntries()).filter((entry) => entry.kind === "photo" && entry.data.machineId === id);
+    expect(photos.map((entry) => entry.id)).toEqual([`guide-photo-${id}-0`, "member-goblet-photo"]);
+    expect(photos.every((entry) => !entry.deleted)).toBe(true);
+  });
+});
+it("shows the aggregate workout muscle map directly when opening a saved workout in History", async () => {
+  for (const [id, name, group, primary] of [
+    ["history-squat", "Goblet Squat", "ขา", "quadriceps"],
+    ["history-push", "Push-up", "อก", "chest"],
+  ]) await save("machine", { name, group, gym: "ที่บ้าน", thai: "", setup: "", cues: "", loadMode: "total",
+    trains: { primary: [primary], secondary: [] } }, id);
+  await save("session", {
+    date: today(), title: "History muscle check", status: "completed", note: "",
+    exercises: [
+      { machineId: "history-squat", originalName: "Goblet Squat", loadMode: "total", setup: "", note: "",
+        sets: [{ id: "squat-set", load: 5, reps: 10, done: true }] },
+      { machineId: "history-push", originalName: "Push-up", loadMode: "bodyweight", setup: "", note: "",
+        sets: [{ id: "push-set", load: null, reps: 8, done: true }] },
+    ],
+  }, "session-muscles-check");
+  location.hash = "#history";
+  render(<App />);
+  fireEvent.click(await screen.findByText("History muscle check"));
+  const history = await topDialog();
+  const section = history.getByRole("heading", { name: "กล้ามเนื้อที่ได้ในการฝึกครั้งนี้" }).parentElement!;
+  expect(within(section).getByText("หน้าขา")).toBeTruthy();
+  expect(within(section).getByText("อก")).toBeTruthy();
+});
 it("starts today's home program with planned sets, guide photos and the cool-down timer", async () => {
   location.hash = "#today";
   render(<App />);
@@ -183,6 +225,8 @@ it("starts today's home program with planned sets, guide photos and the cool-dow
   fireEvent.click(screen.getByRole("button", { name: "เปิด Crunch" }));
   const focus = await topDialog();
   expect(focus.getByText("เป้าวันนี้ 3 เซต × 12 ครั้ง")).toBeTruthy();
+  expect(focus.getByRole("heading", { name: "ท่านี้ได้อะไร" })).toBeTruthy();
+  expect(focus.getByRole("img", { name: /กล้ามเนื้อที่ใช้: หน้าท้อง/ })).toBeTruthy();
   // Both illustration frames, one at a time, each marked as an illustration.
   expect(focus.getByAltText("Crunch · ภาพประกอบ")).toBeTruthy();
   expect(focus.getByText("1 / 2 · ภาพประกอบ")).toBeTruthy();

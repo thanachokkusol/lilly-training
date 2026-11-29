@@ -11,10 +11,18 @@ import { catalogIdOf, categoryOf, isMuscle } from "./muscles";
 import { validateEntry } from "./validation";
 import { machineRecords, sessionVolume, setRecords } from "./workoutStats";
 import type { Entry, SetLog } from "./types";
+import { anatomyGuides } from "./anatomyGuides";
 
 const items = data as CatalogItem[];
 const find = (en: string) => items.find((item) => item.en === en)!;
 describe("universal exercises", () => {
+  it("assigns each anatomy guide to an active catalog exercise with a bundled image", () => {
+    for (const [id, guide] of Object.entries(anatomyGuides)) {
+      expect(items.some((item) => item.id === id && !item.archived)).toBe(true);
+      expect(guide?.description).toBeTruthy();
+      expect(existsSync(`public/anatomy-guides/${guide?.file}`)).toBe(true);
+    }
+  });
   it("has every exercise except cardio and boxing, with unique ids and names and a full how-to", () => {
     expect(items).toHaveLength(430);
     expect(items.filter((item) => !item.archived)).toHaveLength(427);

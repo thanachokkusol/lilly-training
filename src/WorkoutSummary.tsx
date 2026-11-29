@@ -28,25 +28,38 @@ export function WorkoutNumbers({ entry, entries }: { entry: Entry; entries: Entr
   );
 }
 
+export function WorkoutMuscles({ session, entries }: { session: Session; entries: Entry[] }) {
+  const { sets, unknown } = muscleSets(entries, [session]);
+  const reported = [...new Set(session.exercises.flatMap((exercise) => {
+    if (!exercise.reportedOnly || !exercise.sets.some((set) => set.done) || isStretch(exercise.machineId)) return [];
+    const machine = entries.find((entry) => entry.kind === "machine" && entry.id === exercise.machineId);
+    const { primary, secondary } = musclesFor(machine?.data);
+    return [...primary, ...secondary];
+  }))];
+  const hasSets = Object.keys(sets).length > 0;
+  if (!hasSets && !unknown && !reported.length) return null;
+  return (
+    <section className="session-muscles">
+      <h3>กล้ามเนื้อที่ได้ในการฝึกครั้งนี้</h3>
+      {hasSets && <><BodyMap sets={sets} /><MuscleBars sets={sets} /></>}
+      {!hasSets && reported.length > 0 && <BodyMap sets={Object.fromEntries(reported.map((muscle) => [muscle, 1]))} />}
+      {(hasSets || unknown > 0) && <p className="muted">นับเซตจริง · กล้ามเนื้อหลัก 1 เซต ตัวช่วยครึ่งเซต{unknown > 0 && ` · อีก ${unknown} เซตยังไม่ระบุกล้ามเนื้อ`}</p>}
+      {reported.length > 0 && <p className="muted">จากท่าที่รายงาน (ไม่ทราบจำนวนเซต) · {muscleText(reported)}</p>}
+    </section>
+  );
+}
+
 export default function WorkoutSummary({ entry, entries }: { entry: Entry; entries: Entry[] }) {
   const session = entry.data as Session;
   const machines = new Map(entries.filter((e) => e.kind === "machine").map((e) => [e.id, e.data as Machine]));
   const records = new Map(sessionRecords(entries, entry).map(({ machineId, kinds }) => [machineId, kinds]));
-  const { sets, unknown } = muscleSets(entries, [session]);
   const streak = trainingStreak(entries);
   const done = session.exercises.filter((x) => x.sets.some((set) => set.done));
   return (
     <div className="workout-summary">
       <p className="muted">{dateLabel(session.date)}{streak > 1 && ` · ฝึกต่อเนื่อง ${streak} สัปดาห์`}</p>
       <WorkoutNumbers entry={entry} entries={entries} />
-      {Object.keys(sets).length > 0 && (
-        <section>
-          <h3>กล้ามเนื้อที่ได้วันนี้</h3>
-          <BodyMap sets={sets} />
-          <MuscleBars sets={sets} />
-          <p className="muted">นับเซตจริง · กล้ามเนื้อหลัก 1 เซต ตัวช่วยครึ่งเซต{unknown > 0 && ` · อีก ${unknown} เซตยังไม่ระบุกล้ามเนื้อ`}</p>
-        </section>
-      )}
+      <WorkoutMuscles session={session} entries={entries} />
       {done.length > 0 && (
         <section>
           <h3>เทียบกับครั้งก่อนของเครื่องเดิม</h3>
@@ -76,9 +89,22 @@ export default function WorkoutSummary({ entry, entries }: { entry: Entry; entri
 }
 
 /** What an exercise trains and the records on this machine. */
+export function ExerciseMuscleMap({ machine }: { machine: Machine }) {
+  const { primary, secondary } = musclesFor(machine);
+  return primary.length || secondary.length ? (
+    <div className="muscle-focus">
+      <BodyMap sets={Object.fromEntries([...secondary.map((m) => [m, 0.4]), ...primary.map((m) => [m, 1])])} />
+      <div>
+        {primary.length > 0 && <p><strong>เน้น:</strong> {muscleText(primary)}</p>}
+        {secondary.length > 0 && <p><strong>ช่วย:</strong> {muscleText(secondary)}</p>}
+        {primary.filter((m) => muscleBenefits[m]).map((m) => <p className="muted" key={m}>{muscleBenefits[m]}</p>)}
+      </div>
+    </div>
+  ) : <p className="muted">ยังไม่ระบุ เลือกกล้ามเนื้อได้ที่ “แก้ไขรายละเอียด”</p>;
+}
+
 export function MachineInsights({ id, machine, entries }: { id: string; machine: Machine; entries: Entry[] }) {
   if (isStretch(id)) return null;
-  const { primary, secondary } = musclesFor(machine);
   const records = machineRecords(entries, id);
   const rows = ([
     ["น้ำหนักมากสุด", records.weight, "กก."], ["1RM โดยประมาณ", records.max, "กก."], ["ปริมาณต่อเซต", records.volume, "กก."],
@@ -89,16 +115,7 @@ export function MachineInsights({ id, machine, entries }: { id: string; machine:
     <>
       <div>
         <h4>ท่านี้ได้อะไร</h4>
-        {primary.length || secondary.length ? (
-          <div className="muscle-focus">
-            <BodyMap sets={Object.fromEntries([...secondary.map((m) => [m, 0.4]), ...primary.map((m) => [m, 1])])} />
-            <div>
-              {primary.length > 0 && <p><strong>เน้น:</strong> {muscleText(primary)}</p>}
-              {secondary.length > 0 && <p><strong>ช่วย:</strong> {muscleText(secondary)}</p>}
-              {primary.filter((m) => muscleBenefits[m]).map((m) => <p className="muted" key={m}>{muscleBenefits[m]}</p>)}
-            </div>
-          </div>
-        ) : <p className="muted">ยังไม่ระบุ เลือกกล้ามเนื้อได้ที่ “แก้ไขรายละเอียด”</p>}
+        <ExerciseMuscleMap machine={machine} />
       </div>
       {rows.length > 0 && (
         <div>
