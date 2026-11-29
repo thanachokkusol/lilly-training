@@ -17,7 +17,9 @@ export function machinePhotoIds(entries: Entry[], machineId: string, machine: Ma
       e.id === `photo-${machineId}` ||
       (machine.gym === "Jett" && e.id === `photo-${machineId.replace(/^jett-/, "jett-ref-")}`)));
   const preferred = [machine.photoId, machine.referencePhotoId].filter(
-    (id): id is string => !!id && belongs(id) && !entries.some((e) => e.id === id && e.deleted),
+    (id): id is string => !!id && belongs(id) && (photos.length
+      ? photos.some((photo) => photo.id === id)
+      : !entries.some((e) => e.id === id && e.deleted)),
   );
   return { photos, main: preferred[0] ?? photos.find((photo) => !photo.id.startsWith("guide-photo-"))?.id ?? photos[0]?.id };
 }

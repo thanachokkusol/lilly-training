@@ -100,8 +100,10 @@ create or replace function public.save_training_record(record_id text,record_kin
 returns table(saved boolean,payload jsonb,version bigint,deleted boolean)
 language plpgsql security definer set search_path='' as $$
 declare current_row public.training_records%rowtype; want_shared boolean;
+ member_role text := public.journal_role(); gym_id text := record_payload->>'gym';
 begin
- if auth.uid() is null or not public.is_training_owner() then raise exception 'Unauthorized'; end if;
+ if auth.uid() is null or member_role is null then raise exception 'Unauthorized'; end if;
+ if record_id = 'settings-gym-catalog' and member_role <> 'owner' then raise exception 'Owner required'; end if;
  if length(record_id)>200 or octet_length(record_payload::text)>5000000 then raise exception 'Record too large'; end if;
  want_shared := public.is_shared_record(record_id, record_kind, record_payload);
  -- Serialize writes for the same id, including a not-yet-existing record.
@@ -110,6 +112,23 @@ begin
  select * into current_row from public.training_records r where r.id=record_id and r.shared for update;
  if not found then
   select * into current_row from public.training_records r where r.user_id=auth.uid() and r.id=record_id for update;
+ end if;
+ if member_role <> 'owner' and record_kind = 'machine' and gym_id is not null
+   and gym_id is distinct from current_row.payload->>'gym'
+   and (exists (
+     select 1 from public.training_records catalog
+     cross join lateral jsonb_array_elements(catalog.payload->'gyms') gym
+     where catalog.id = 'settings-gym-catalog' and catalog.shared and not catalog.deleted
+       and gym->>'id' = gym_id and gym->>'removed' = 'true'
+   ) or (gym_id not in ('WE Fitness','Jett','M Fitness','ที่บ้าน','ไม่ระบุยิม') and not exists (
+     select 1 from public.training_records catalog
+     cross join lateral jsonb_array_elements(catalog.payload->'gyms') gym
+     where catalog.id = 'settings-gym-catalog' and catalog.shared and not catalog.deleted
+       and gym->>'id' = gym_id and gym->>'removed' is distinct from 'true'
+   )
+   and not exists (select 1 from public.training_records machine
+     where machine.kind='machine' and machine.shared and not machine.deleted and machine.payload->>'gym'=gym_id)))
+ then raise exception 'Unknown gym';
  end if;
  if found then
   if current_row.kind <> record_kind or (current_row.shared <> want_shared and
@@ -136,6 +155,32 @@ begin
 end; $$;
 revoke all on function public.save_training_record(text,text,jsonb,bigint,boolean) from public, anon;
 grant execute on function public.save_training_record(text,text,jsonb,bigint,boolean) to authenticated;
+
+-- Older equipment photos predate machineId. Only share owner photos tied to
+-- the same owner's equipment, under the known equipment seed identifiers.
+with matches as (
+ select distinct on (photo.user_id, photo.id) photo.user_id, photo.id, machine.id as machine_id
+ from public.training_records photo
+ join public.training_owners owner on owner.user_id = photo.user_id
+ join public.training_records machine on machine.user_id=photo.user_id
+   and machine.kind='machine' and machine.shared and not machine.deleted
+   and (machine.payload->>'photoId'=photo.id or machine.payload->>'referencePhotoId'=photo.id
+     or photo.id='photo-' || machine.id
+     or (machine.payload->>'gym'='Jett' and photo.id='photo-' || regexp_replace(machine.id, '^jett-', 'jett-ref-')))
+ where photo.kind='photo' and not photo.deleted and not photo.shared
+   and coalesce(photo.payload->>'machineId','')=''
+   and photo.id ~ '^photo-(we-|jett-(ref-|extra-)|m-)[a-z0-9-]+$'
+   and not exists (select 1 from public.training_records evidence
+     where evidence.user_id=photo.user_id and evidence.kind in ('cardio','body','session')
+       and (evidence.payload->>'photoId'=photo.id or evidence.payload->>'reportPhotoId'=photo.id))
+ order by photo.user_id, photo.id, (machine.payload->>'photoId'=photo.id) desc nulls last, machine.id
+)
+update public.training_records photo
+set payload=photo.payload || jsonb_build_object('machineId', matches.machine_id),
+    shared=true, version=photo.version+1, updated_at=now()
+from matches
+where photo.user_id=matches.user_id and photo.id=matches.id
+  and not exists (select 1 from public.training_records other where other.shared and other.id=photo.id);
 
 -- Photos: every member can read (machine photos are shared; trainers may see their client's evidence).
 -- Uploads go only into the uploader's own folder. Nobody can delete through the API.

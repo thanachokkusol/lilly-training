@@ -28,7 +28,8 @@ vi.mock("./cloud", async (original) => {
     ...(await original<typeof import("./cloud")>()),
     config: () => ({ url: "https://example.supabase.co", key: "sb_publishable_test" }),
     cloud: async () => client,
-    myProfile: async () => null,
+    myProfile: async () => ({ id: "friend", role: "friend", displayName: "สมาชิกทดสอบ", username: "friend" }),
+    myClients: async () => [],
     machineEditor: async () => null,
     sync: async (ready?: (userId: string) => Promise<void>) => {
       state.syncs++;
@@ -49,8 +50,11 @@ afterEach(() => {
 it("opens the journal right after the first sync even when sign-in finishes while it runs, and stays open on token refresh", async () => {
   location.hash = "#history";
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "เข้าสู่ระบบ" }));
-  fireEvent.change(await screen.findByLabelText("ชื่อผู้ใช้หรืออีเมล"), { target: { value: "friend" } });
+  const username = await screen.findByLabelText("ชื่อผู้ใช้หรืออีเมล");
+  expect(screen.queryByRole("button", { name: "Strength" })).toBeNull();
+  expect(screen.getByRole("button", { name: "สมัครสมาชิก" })).toBeTruthy();
+  expect(screen.getByText("ลืมรหัสผ่าน?")).toBeTruthy();
+  fireEvent.change(username, { target: { value: "friend" } });
   fireEvent.change(document.querySelector('input[name="password"]')!, { target: { value: "not-a-real-password" } });
   fireEvent.submit(document.querySelector("form")!);
   // The sync begins before the account has been verified.
@@ -64,4 +68,16 @@ it("opens the journal right after the first sync even when sign-in finishes whil
   const heading = screen.getByRole("heading", { name: "History" });
   act(() => state.onAuth("TOKEN_REFRESHED", { user: { id: "friend" } }));
   expect(screen.getByRole("heading", { name: "History" })).toBe(heading);
+  fireEvent.click(screen.getAllByRole("button", { name: "Strength" })[0]);
+  fireEvent.change(await screen.findByLabelText("ฟิตเนส"), { target: { value: "Jett" } });
+  fireEvent.click(await screen.findByRole("button", { name: "เพิ่มเครื่อง / ท่า" }));
+  expect((document.querySelector('select[name="gym"]') as HTMLSelectElement).value).toBe("Jett");
+  fireEvent.change(screen.getByLabelText("ชื่อท่า / เครื่อง"), { target: { value: "Friend test row" } });
+  fireEvent.click(screen.getByRole("button", { name: "บันทึกเครื่อง" }));
+  expect(await screen.findByLabelText("เลือกรูป")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "ปิด" }));
+  expect(await screen.findByRole("heading", { name: "Friend test row" })).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: "Settings" })[0]);
+  expect(await screen.findByText("สมาชิกทดสอบ · เพื่อน")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "เพิ่มยิม" })).toBeNull();
 });

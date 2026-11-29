@@ -183,6 +183,9 @@ describe.sequential("database access controls and optimistic writes", () => {
     expect((await db.query("select id from storage.objects")).rows).toHaveLength(0);
     await db.query(`select * from public.save_training_record('friend-cardio','cardio','{"seconds":30}',0,false)`);
     await db.query(`select * from public.save_training_record('friend-equipment','machine','{"name":"Row"}',0,false)`);
+    await db.query(`select * from public.save_training_record('friend-we','machine','{"name":"Row","gym":"WE Fitness"}',0,false)`);
+    await expect(db.query(`select * from public.save_training_record('settings-gym-catalog','settings','{"gyms":[]}',0,false)`)).rejects.toThrow("Owner required");
+    await expect(db.query(`select * from public.save_training_record('friend-new-gym','machine','{"name":"Row","gym":"Unknown gym"}',0,false)`)).rejects.toThrow("Unknown gym");
     await identity(trainer);
     expect((await db.query("select id from public.training_records where id='friend-cardio'")).rows).toHaveLength(0);
     expect((await db.query("select id from public.training_records where id='friend-equipment'")).rows).toHaveLength(1);
@@ -235,6 +238,19 @@ describe.sequential("database access controls and optimistic writes", () => {
     expect((await db.query("select id from storage.objects order by id")).rows).toEqual([{ id: "jett-legacy" }]);
     expect((await db.query("select version from public.training_records where id='photo-jett-ref-row'")).rows)
       .toEqual([{ version: 2 }]);
+  });
+  it("makes older WE machine photos visible and lets a friend upload a machine photo", async () => {
+    await identity(owner);
+    await db.query(`select * from public.save_training_record('we-qa','machine','{"gym":"WE Fitness","photoId":"photo-we-qa"}',0,false)`);
+    await db.query(`select * from public.save_training_record('photo-we-qa','photo','{"label":"equipment"}',0,false)`);
+    await db.exec(`insert into storage.objects values ('we-legacy','training-photos','${owner}/photo-we-qa.jpg'); reset role;`);
+    await db.exec(readFileSync("supabase/schema.sql", "utf8"));
+    await identity(other);
+    expect((await db.query("select id from storage.objects where id='we-legacy'")).rows).toEqual([{ id: "we-legacy" }]);
+    await db.exec(`insert into storage.objects values ('new-machine-photo','training-photos','${other}/new-machine-photo.jpg')`);
+    await db.query(`select * from public.save_training_record('new-machine-photo','photo','{"machineId":"friend-we","_photoPath":"${other}/new-machine-photo.jpg"}',0,false)`);
+    await identity(owner);
+    expect((await db.query("select id from storage.objects where id='new-machine-photo'")).rows).toEqual([{ id: "new-machine-photo" }]);
   });
   it("unauthenticated clients have no table access or save function access", async () => {
     await db.exec(`reset role;set app.uid='';set role anon;`);

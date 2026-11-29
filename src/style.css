@@ -3734,3 +3734,17 @@ button.set-previous:disabled {
   gap: 8px;
   padding: 6px 0;
 }
+.auth-gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.auth-gate-card {
+  width: min(100%, 420px);
+  min-width: 0;
+  margin: 0;
+}
+.auth-gate-card h1 {
+  margin: 0 0 20px;
+}

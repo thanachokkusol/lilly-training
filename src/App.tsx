@@ -754,7 +754,16 @@ export default function App() {
         readOnly: !!viewing,
       }}
     >
-      <div className={`app${viewing ? " viewing" : ""}`}>
+      {locked ? (
+        <main className="auth-gate">
+          <section className="panel auth-gate-card">
+            <h1>Lilly Training</h1>
+            {authUser === null ? <p role="status">กำลังตรวจบัญชี…</p> :
+              <Login inline close={() => {}} done={() => void synchronize()} />}
+            {authUser && <p className="notice">ข้อมูลในเครื่องยังผูกกับบัญชีเดิม เข้าบัญชีเดิมเพื่อซิงก์ก่อนสลับบัญชี</p>}
+          </section>
+        </main>
+      ) : <div className={`app${viewing ? " viewing" : ""}`}>
         <aside className="sidebar">
           <a className="brand" href="#today">
             <span className="brand-mark">
@@ -838,28 +847,7 @@ export default function App() {
                 </button>
               </div>
             )}
-            {locked ? (
-              <Empty
-                text={
-                  authUser === null
-                    ? "กำลังตรวจบัญชี…"
-                    : authUser
-                      ? "ข้อมูลในเครื่องนี้ผูกกับบัญชีอื่น ใช้เบราว์เซอร์แยกสำหรับแต่ละบัญชี"
-                      : "เข้าสู่ระบบเพื่อเปิดสมุดฝึก"
-                }
-                action={
-                  <div
-                    className="upload-row"
-                    style={{ justifyContent: "center" }}
-                  >
-                    <button className="primary" onClick={() => setLogin(true)}>
-                      เข้าสู่ระบบ
-                    </button>
-                    <ConnectionRecovery />
-                  </div>
-                }
-              />
-            ) : !ready ? (
+            {!ready ? (
               <Empty text="กำลังเปิดสมุดฝึก…" />
             ) : page === "today" ? (
               <Today nav={nav} />
@@ -901,6 +889,7 @@ export default function App() {
               </button>
             ))}
         </nav>
+      </div>}
         {toast && (
           <div role="status" className="toast">
             {toast}
@@ -918,7 +907,7 @@ export default function App() {
             </div>
           </Modal>
         )}
-        {login && (
+        {!locked && login && (
           <Login
             close={() => setLogin(false)}
             done={() => {
@@ -927,7 +916,6 @@ export default function App() {
             }}
           />
         )}
-      </div>
     </Data.Provider>
   );
 }
@@ -1928,7 +1916,10 @@ function Machines() {
       {selected && available.some((e) => e.id === selected) && (
         <MachineDetail key={selected} id={selected} close={() => setSelected(null)} selectMachine={setSelected} />
       )}{" "}
-      {create && <MachineForm close={() => setCreate(false)} />}
+      {create && <MachineForm defaultGym={gym} close={() => setCreate(false)} onSaved={(id, saved) => {
+        if (gym && gym !== saved.data.gym) setGym(saved.data.gym);
+        setSelected(id);
+      }} />}
     </>
   );
 }
@@ -2299,6 +2290,7 @@ function MachineForm({
   onSaved,
   initialName,
   fixedGym,
+  defaultGym,
 }: {
   entry?: Entry;
   variantOf?: Entry;
@@ -2307,6 +2299,7 @@ function MachineForm({
   onSaved?: (id: string, entry: Entry) => void;
   initialName?: string;
   fixedGym?: string;
+  defaultGym?: string;
 }) {
   const { run, entries } = useData(),
     m = entry?.data as Machine | undefined;
@@ -2390,7 +2383,8 @@ function MachineForm({
             <input name="thai" defaultValue={m?.thai} />
           </Field>
           <Field label="ฟิตเนส">
-            <select name="gym" required disabled={!!fixedGym} defaultValue={fixedGym ?? m?.gym ?? gyms[0]?.id}>
+            <select name="gym" required disabled={!!fixedGym} defaultValue={fixedGym ?? m?.gym ??
+              gyms.find((gym) => gym.id === defaultGym)?.id ?? gyms[0]?.id}>
               {!gyms.length && <option value="">เพิ่มยิมในหน้าตั้งค่าก่อน</option>}
               {gyms.map((gym) => <option key={gym.id} value={gym.id}>{gym.name}</option>)}
             </select>
@@ -4032,13 +4026,12 @@ function HistoryPage() {
     </>
   );
 }
-function Login({ close, done }: { close: () => void; done: () => void }) {
+function Login({ close, done, inline = false }: { close: () => void; done: () => void; inline?: boolean }) {
   const { run } = useData(),
     [busy, setBusy] = useState(false),
     [signup, setSignup] = useState(false);
-  if (signup) return <SignupForm close={close} back={() => setSignup(false)} done={done} />;
-  return (
-    <Modal title="เข้าสู่สมุดฝึกส่วนตัว" close={close}>
+  if (signup) return <SignupForm close={inline ? () => setSignup(false) : close} back={() => setSignup(false)} done={done} />;
+  const form = (
       <form
         className="form"
         onSubmit={(e) => {
@@ -4093,53 +4086,8 @@ function Login({ close, done }: { close: () => void; done: () => void }) {
           สมัครสมาชิก
         </button>
       </form>
-    </Modal>
   );
-}
-function ConnectionRecovery() {
-  const { run } = useData(),
-    [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="secondary" onClick={() => setOpen(true)}>
-        แก้การเชื่อมต่อ
-      </button>
-      {open && (
-        <Modal title="แก้การเชื่อมต่อ" close={() => setOpen(false)}>
-          <form
-            className="form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void run(async () => {
-                configure({
-                  url: String(f.get("url")).trim().replace(/\/$/, ""),
-                  key: String(f.get("key")).trim(),
-                });
-                setOpen(false);
-              });
-            }}
-          >
-            <p>
-              ตรวจว่า Project URL และ Publishable key ตรงกับโปรเจกต์ที่ตั้งบัญชีเจ้าของแล้ว
-            </p>
-            <Field label="Project URL">
-              <input
-                type="url"
-                name="url"
-                required
-                defaultValue={config()?.url}
-              />
-            </Field>
-            <Field label="Publishable key">
-              <input name="key" required defaultValue={config()?.key} />
-            </Field>
-            <button className="primary">บันทึกการเชื่อมต่อ</button>
-          </form>
-        </Modal>
-      )}
-    </>
-  );
+  return inline ? form : <Modal title="เข้าสู่สมุดฝึกส่วนตัว" close={close}>{form}</Modal>;
 }
 function GymSettings() {
   const { entries, run } = useData();
