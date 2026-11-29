@@ -36,7 +36,7 @@ export function exerciseProgress(entries: Entry[], machineIds: string[]) {
       for (const exercise of (entry.data as Session).exercises) {
         if (!allowed.has(exercise.machineId) || !["total", "per-side"].includes(exercise.loadMode)) continue;
         for (const set of exercise.sets) {
-          if (!set.done || set.load === null || set.load <= 0 || !set.reps || set.reps <= 0) continue;
+          if (!set.done || set.type === "warmup" || set.load === null || set.load <= 0 || !set.reps || set.reps <= 0) continue;
           const kg = totalLoad(set, exercise.loadMode)!;
           const point = { kg, reps: set.reps, estimate: kg * (1 + set.reps / 30) };
           const result = results.get(exercise.machineId);
@@ -132,6 +132,10 @@ export const totalLoad = (set: SetLog, mode: LoadMode) =>
 export const loadText = (s: SetLog, mode: LoadMode) =>
   mode === "bodyweight"
     ? s.load ? `น้ำหนักตัว +${s.load} กก.` : "น้ำหนักตัว"
+    : s.enteredAs === "assist"
+      ? s.load !== null
+        ? `${s.load} กก. (ตัว ${s.bodyweight ?? "?"} − ช่วย ${s.assist ?? "?"})`
+        : s.assist != null ? `ช่วย ${s.assist} กก. (ไม่ทราบน้ำหนักตัว)` : "ไม่ทราบน้ำหนัก"
     : s.load !== null
       ? mode === "assistance"
         ? `${s.load} ${loadLabel(mode)}`
@@ -143,8 +147,18 @@ export const formatSet = (s: SetLog, mode: LoadMode) =>
   s.meters != null ? [mode !== "bodyweight" && loadText(s, mode), `${s.meters} ม.`, s.holdSeconds != null && secondsText(s.holdSeconds)].filter(Boolean).join(" × ") :
   s.timed && s.holdSeconds != null ? secondsText(s.holdSeconds) :
   s.holdSeconds != null ? `ค้าง ${s.holdSeconds} วิ × ${s.reps ?? "ไม่ทราบ"} ครั้ง` :
-    `${loadText(s, mode)} × ${s.reps ?? "ไม่ทราบ"} ครั้ง${s.type === "drop" ? " (ดรอป)" : s.type === "failure" ? " (จนหมดแรง)" : ""}`;
+    `${loadText(s, mode)} × ${s.reps ?? "ไม่ทราบ"} ครั้ง${s.type === "warmup" ? " (วอร์ม)" : s.type === "drop" ? " (ดรอป)" : s.type === "failure" ? " (จนหมดแรง)" : ""}`;
 /** A set has a usable load when it is bodyweight, numeric, or kept as the original text. */
+/** Latest bodyweight measured on or before a date. */
+export function latestBodyweight(entries: Entry[], date = today()) {
+  const body = entries
+    .filter((e) => e.kind === "body" && !e.deleted && e.data.weight != null && e.data.date <= date)
+    .sort((a, b) => b.data.date.localeCompare(a.data.date) || b.updatedAt.localeCompare(a.updatedAt))[0];
+  return body ? { value: body.data.weight as number, date: body.data.date as string } : undefined;
+}
+/** Real weight of an assisted set: bodyweight minus the help, never below zero. */
+export const assistedLoad = (bodyweight: number | undefined, assist: number | undefined) =>
+  bodyweight == null || assist == null ? null : Math.max(0, Math.round((bodyweight - assist) * 10) / 10);
 export const hasLoad = (s: SetLog, mode: LoadMode) =>
   mode === "bodyweight" || s.load !== null || !!s.loadText?.trim();
 export function latestExercise(
@@ -204,7 +218,7 @@ export function bestSet(entries: Entry[], machineId: string) {
   let best: { date: string; set: SetLog; mode: LoadMode } | null = null;
   for (const h of machineHistory(entries, machineId))
     for (const s of h.exercise.sets) {
-      if (!s.done || s.load === null) continue;
+      if (!s.done || s.type === "warmup" || s.load === null) continue;
       const load = totalLoad(s, h.exercise.loadMode)!;
       const bestLoad = best ? totalLoad(best.set, best.mode)! : 0;
       const better =

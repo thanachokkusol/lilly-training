@@ -91,6 +91,8 @@ import {
   machineHistory,
   bestSet,
   hasLoad,
+  latestBodyweight,
+  assistedLoad,
   weightLines,
   exerciseKey,
   machinePhotoIds,
@@ -143,7 +145,7 @@ import Stretch, { type StretchResult } from "./Stretch";
 import { planText } from "./stretchPlan";
 import { chestStretchRoutine, isStretch, needsChestStretchUpgrade, stretchMoves } from "./stretchTraining";
 import StrengthTile from "./StrengthTile";
-import SetTable from "./SetTable";
+import SetTable, { type LoadInput } from "./SetTable";
 import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound";
 import { copyText } from "./clipboard";
 import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
@@ -186,15 +188,20 @@ function exerciseFor(
 ): ExerciseLog {
   const m = machine.data as Machine;
   if (isStretch(machine.id)) return { machineId: machine.id, setup: m.setup, loadMode: "bodyweight", note: "", sets: [] };
+  const loadMode = m.loadMode === "assistance" ? "total" : m.loadMode;
   const last = latestExercise(entries, machine.id, date, sessionId)?.exercise;
-  const comparable = last && (last.loadMode === m.loadMode ||
-    (["total", "per-side"].includes(last.loadMode) && ["total", "per-side"].includes(m.loadMode)));
+  const comparable = last && (last.loadMode === loadMode ||
+    (["total", "per-side"].includes(last.loadMode) && ["total", "per-side"].includes(loadMode)));
+  const bodyweight = latestBodyweight(entries, date)?.value;
+  // Help typed last time is weighed against today's bodyweight.
+  const assisted = (set?: SetLog) => set?.enteredAs === "assist"
+    ? { assist: set.assist, bodyweight, load: assistedLoad(bodyweight, set.assist) } : {};
   const previous = comparable ? last.sets.filter((set) => set.done) : [];
   const suggestedSets = last?.reportedOnly ? previous.slice(0, 1) : previous;
   if (target) return {
     machineId: machine.id,
     setup: m.setup,
-    loadMode: m.loadMode,
+    loadMode,
     note: "",
     record: m.record,
     target,
@@ -205,13 +212,14 @@ function exerciseFor(
         ...(m.record && before), id: uid(), reps: m.record && m.record !== "added" ? before?.reps ?? null : target.reps, warmup: false, done: false,
         load: before ? totalLoad(before, last!.loadMode) : null,
         ...(before && { enteredAs: before.enteredAs ?? (last!.loadMode === "per-side" ? "perSide" : "total") }),
+        ...assisted(before),
       };
     }),
   };
   return {
     machineId: machine.id,
     setup: m.setup,
-    loadMode: m.loadMode,
+    loadMode,
     note: "",
     record: m.record,
     sets: suggestedSets.length
@@ -219,6 +227,7 @@ function exerciseFor(
           ...set, id: uid(), done: false,
           load: totalLoad(set, last!.loadMode),
           enteredAs: set.enteredAs ?? (last!.loadMode === "per-side" ? "perSide" : "total"),
+          ...assisted(set),
         }))
       : [{ id: uid(), load: null, reps: null, warmup: false, done: false }],
   };
@@ -2450,7 +2459,7 @@ function MachineForm({
           <select name="loadMode" defaultValue={m?.loadMode ?? "total"}>
             <option value="total">น้ำหนักรวม / ตามหน้าปัด</option>
             <option value="per-side">น้ำหนักข้างละ</option>
-            <option value="assistance">แรงช่วย (มากขึ้น = ง่ายขึ้น)</option>
+            <option value="assistance">น้ำหนักช่วย (ลบออกจากน้ำหนักตัว)</option>
             <option value="bodyweight">น้ำหนักตัว</option>
           </select>
         </Field>
@@ -4761,12 +4770,17 @@ export function SessionEditor({
 /** Everything a set of this exercise needs before it can be confirmed. */
 const setReady = (a: SetLog, x: ExerciseLog) => !!a.reps && a.reps > 0 && hasLoad(a, x.loadMode) &&
   (x.record !== "time" && x.record !== "distance_time" || !!a.holdSeconds) && (x.record !== "distance" && x.record !== "distance_time" || !!a.meters);
+/** How weights are typed when an exercise opens: as last typed, else from the machine's way of counting. */
+const loadInputFor = (x: ExerciseLog, m?: Machine): LoadInput =>
+  [...x.sets].reverse().find((set) => set.enteredAs)?.enteredAs ??
+  (m?.loadMode === "assistance" ? "assist" : x.loadMode === "per-side" ? "perSide" : "total");
 const emptySet = (prev?: SetLog): SetLog => ({
   ...(prev?.timed && { timed: true, holdSeconds: prev.holdSeconds }),
   ...(prev?.meters != null && { meters: prev.meters }),
   id: uid(),
   load: prev?.load ?? null,
   enteredAs: prev?.enteredAs,
+  ...(prev?.enteredAs === "assist" && { assist: prev.assist, bodyweight: prev.bodyweight }),
   ...(prev?.loadText !== undefined && prev.load === null
     ? { loadText: prev.loadText }
     : {}),
@@ -5212,7 +5226,7 @@ function SessionEditorForm({
                         </details>}
                         <SetTable x={x} prefix={`${name} `} showRpe={showRpe()}
                           previous={previousExercise(entries, x.machineId, { id, date: s.date })?.exercise}
-                          unit={x.loadMode === "per-side" || x.sets.some((a) => a.enteredAs === "perSide") ? "perSide" : "total"}
+                          unit={loadInputFor(x, m)} bodyweight={latestBodyweight(entries, s.date)}
                           patch={(j, p) => patchSet(i, j, p)}
                           remove={(j) => update(i, { ...x, sets: x.sets.filter((_, k) => k !== j) })}
                           toggle={(j) => toggleSet(i, j)} />
@@ -5423,10 +5437,8 @@ function ExerciseFocus({
   go: (n: number) => void;
 }) {
   const { entries } = useData();
-  const [inputMode, setInputMode] = useState<"total" | "perSide">(
-    x.loadMode === "per-side" ? "perSide" : "total",
-  );
   const own = entries.find((e) => e.id === x.machineId && e.kind === "machine");
+  const [inputMode, setInputMode] = useState<LoadInput>(() => loadInputFor(x, own?.data as Machine | undefined));
   const catalog = useCatalog();
   // One field for the how-to: the owner's notes and the library steps together, edited as a whole.
   const howToText = (machine: Entry) => {
@@ -5521,15 +5533,7 @@ function ExerciseFocus({
           {" "} (คนละเครื่อง น้ำหนักอาจไม่เท่ากัน)
         </p>
       )}
-      {configurableLoad && !textLoad && (
-        <Field label="หน่วยที่กรอก">
-          <select value={inputMode} onChange={(e) => setInputMode(e.target.value === "perSide" ? "perSide" : "total")}>
-            <option value="total">น้ำหนักรวม</option>
-            <option value="perSide">น้ำหนักข้างละ</option>
-          </select>
-        </Field>
-      )}
-      <SetTable x={x} textLoad={textLoad} unit={inputMode} showRpe={showRpe()}
+      <SetTable x={x} textLoad={textLoad} unit={inputMode} onUnit={setInputMode} bodyweight={latestBodyweight(entries, date || today())} showRpe={showRpe()}
         previous={previousExercise(entries, x.machineId, { id: sessionId, date: date || today() })?.exercise}
         patch={patchSet} toggle={toggle}
         remove={(j) => update({ ...x, sets: x.sets.filter((_, k) => k !== j) })} />
@@ -5560,7 +5564,7 @@ function ExerciseFocus({
                     return {
                       ...rest,
                       load: a.loadText?.trim() && Number.isFinite(n) ? n * divisor : null,
-                      enteredAs: configurableLoad ? inputMode : undefined,
+                      enteredAs: configurableLoad ? (inputMode === "assist" ? "total" : inputMode) : undefined,
                     };
                   }
                   return {

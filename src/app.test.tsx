@@ -765,7 +765,7 @@ it("logs every exercise on one screen with last time as the hint, rests by itsel
   expect(await screen.findByText(/สถิติใหม่ Chest Press: น้ำหนักมากสุด/)).toBeTruthy();
   // Set type, superset and an empty row that must not be confirmed.
   fireEvent.click(screen.getByRole("button", { name: "Chest Press เซต 2 ชนิด ปกติ" }));
-  fireEvent.click(screen.getByRole("button", { name: "จนหมดแรง" }));
+  fireEvent.click(screen.getByRole("button", { name: "F จนหมดแรง" }));
   fireEvent.click(screen.getByRole("button", { name: "ตัวเลือก Chest Press" }));
   fireEvent.click(screen.getByRole("button", { name: "ซูเปอร์เซตกับท่าถัดไป" }));
   expect(screen.getAllByText("ซูเปอร์เซต A")).toHaveLength(2);

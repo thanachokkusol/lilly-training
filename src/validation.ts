@@ -139,7 +139,10 @@ export function validateEntry(e: Pick<Entry, "id" | "kind" | "data">) {
             (s.warmup != null && typeof s.warmup !== "boolean") ||
             (s.meters !== undefined && !(typeof s.meters === "number" && s.meters > 0 && s.meters <= 100000)) ||
             (s.timed !== undefined && typeof s.timed !== "boolean") ||
-            (s.type !== undefined && !["drop", "failure"].includes(s.type)) ||
+            (s.type !== undefined && !["warmup", "drop", "failure"].includes(s.type)) ||
+            (s.enteredAs !== undefined && !["total", "perSide", "assist"].includes(s.enteredAs)) ||
+            (s.assist !== undefined && !(typeof s.assist === "number" && s.assist >= 0 && s.assist <= 1000)) ||
+            (s.bodyweight !== undefined && !(typeof s.bodyweight === "number" && s.bodyweight > 0 && s.bodyweight <= 500)) ||
             (s.rpe !== undefined && !(typeof s.rpe === "number" && s.rpe >= 1 && s.rpe <= 10)) ||
             typeof s.done !== "boolean",
         )

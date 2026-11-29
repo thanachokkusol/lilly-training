@@ -3760,3 +3760,35 @@ button.set-previous:disabled {
 .auth-gate-card h1 {
   margin: 0 0 20px;
 }
+.set-table .load-input {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.set-table .load-input button {
+  border: 1px solid #e1e3d7;
+  border-radius: 20px;
+  background: transparent;
+  color: #6f7764;
+  font-size: 12px;
+  min-height: 36px;
+  padding: 6px 4px;
+}
+.set-table .load-input button[aria-pressed="true"] {
+  background: #e7edd9;
+  border-color: #b9c79f;
+  color: #48613d;
+  font-weight: 600;
+}
+.set-table .load-note,
+.set-table .set-hint {
+  font-size: 11px;
+  margin: 0 0 6px;
+}
+.set-table .set-real {
+  display: block;
+  font-size: 11px;
+  color: #48613d;
+  margin: -2px 0 6px 44px;
+}

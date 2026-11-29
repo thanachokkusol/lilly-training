@@ -47,12 +47,17 @@ export interface SetLog {
   /** A whole set measured by time (`holdSeconds`), unlike a stretch hold repeated several times. */
   timed?: boolean;
   meters?: number;
-  type?: "drop" | "failure";
+  /** Warm-up sets are shown with W and left out of working sets, volume and records. */
+  type?: "warmup" | "drop" | "failure";
   /** Effort from 1 to 10, recorded only when the lifter wants it. */
   rpe?: number;
   holdSeconds?: number;
-  /** Present on numeric sets stored in total kilograms. */
-  enteredAs?: "total" | "perSide";
+  /** Present on numeric sets stored in total kilograms. "assist": the lifter typed the machine's help and `load` is bodyweight minus it. */
+  enteredAs?: "total" | "perSide" | "assist";
+  /** Kilograms of help typed on an assisted machine. */
+  assist?: number;
+  /** Bodyweight used to turn `assist` into `load`. */
+  bodyweight?: number;
   id: string;
   load: number | null;
   loadText?: string;
