@@ -89,7 +89,6 @@ export default function SetTable({ x, previous, prefix = "", unit, onUnit, bodyw
         <span>เสร็จ</span>
         <span><span className="sr-only">ลบ</span></span>
       </div>
-      {!x.reportedOnly && <p className="muted set-hint">แตะเลขเซตเพื่อเลือก W วอร์ม · D ดรอป · F จนหมดแรง</p>}
       {x.sets.map((a, j) => {
         const label = `${prefix}เซต ${j + 1}`;
         const type = typeOf(a);

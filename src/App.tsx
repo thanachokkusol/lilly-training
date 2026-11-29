@@ -5472,10 +5472,6 @@ function ExerciseFocus({
         </span>
       </div>
       <FocusGallery machineId={x.machineId} />
-      {m && !isStretch(x.machineId) && <section>
-        <h4>ท่านี้ได้อะไร</h4>
-        <ExerciseMuscleMap machine={m} />
-      </section>}
       <div className="focus-title">
         <small>
           {m && gymName(entries, m.gym)} · {m && categoryLabel(categoryOf(m))} · {loadLabel(x.loadMode)}
@@ -5589,6 +5585,10 @@ function ExerciseFocus({
           placeholder="ขั้นตอน / จุดที่ต้องระวัง / สิ่งที่โค้ชแนะนำ"
           save={own ? (cues) => saveSharedNote(entries, own, "cues", cues) : undefined} />
       </div>
+      {m && !isStretch(x.machineId) && <section>
+        <h4>ท่านี้ได้อะไร</h4>
+        <ExerciseMuscleMap machine={m} />
+      </section>}
       <Field label="โน้ตท่านี้">
         <input
           value={x.note}

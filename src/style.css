@@ -3781,8 +3781,7 @@ button.set-previous:disabled {
   color: #48613d;
   font-weight: 600;
 }
-.set-table .load-note,
-.set-table .set-hint {
+.set-table .load-note {
   font-size: 11px;
   margin: 0 0 6px;
 }
