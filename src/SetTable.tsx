@@ -61,7 +61,8 @@ export default function SetTable({ x, previous, prefix = "", unit, onUnit, bodyw
   const previousLoad = (set?: SetLog) => {
     if (!set || set.load === null) return undefined;
     if (x.loadMode === "bodyweight") return x.record === "added" ? set.load : undefined;
-    if (assisting) return set.enteredAs === "assist" ? set.assist : undefined;
+    // Older records kept the help itself as the load.
+    if (assisting) return set.enteredAs === "assist" ? set.assist : previous!.loadMode === "assistance" ? set.load : undefined;
     return totalLoad(set, previous!.loadMode)! / divisor;
   };
   return (

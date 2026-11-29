@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "./test-fresh-idb";
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -57,5 +58,19 @@ describe("warm-up sets", () => {
     expect([sessionSets(session), sessionVolume(session)]).toEqual([1, 320]);
     expect(setRecords([{ set: work, mode: "total" }], { ...warm, load: 60 }, "total")).toEqual([]);
     expect(formatSet(warm, "total")).toBe("20 กก. × 10 ครั้ง (วอร์ม)");
+  });
+});
+
+describe("drafts started before the weight choice", () => {
+  it("turn an assisted machine into real total weight typed as help", async () => {
+    const { openDraft } = await import("./App");
+    const body = { id: "b", kind: "body", version: 1, dirty: false, updatedAt: "", data: { date: "2026-11-28", weight: 70, waist: null, fat: null, smm: null, note: "" } } as any;
+    const draft = { date: "2026-11-29", title: "", status: "draft" as const, note: "",
+      exercises: [{ ...exercise([blank({ load: 25, reps: 8 }), blank({ id: "c" })]), loadMode: "assistance" as const }] };
+    const opened = openDraft(draft, [body]);
+    expect(opened.exercises[0].loadMode).toBe("total");
+    expect(opened.exercises[0].sets[0]).toMatchObject({ load: 45, assist: 25, bodyweight: 70, enteredAs: "assist" });
+    expect(opened.exercises[0].sets[1]).toMatchObject({ load: null, enteredAs: "assist" });
+    expect(openDraft({ ...draft, status: "completed" }, [body]).exercises[0].loadMode).toBe("assistance");
   });
 });

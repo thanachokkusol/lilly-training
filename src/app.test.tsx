@@ -730,7 +730,7 @@ it("attaches a pasted image to the cardio log as evidence", async () => {
     cleanup();
   }
 });
-it("logs every exercise on one screen with last time as the hint, rests by itself and reports a record", async () => {
+it("lists exercises as a summary and logs sets inside each, with last time as the hint, rest and a record", async () => {
   const press = { name: "Chest Press", thai: "", gym: "WE Fitness", group: "อก", setup: "", cues: "", loadMode: "total" };
   await save("machine", press, "press");
   await save("machine", { ...press, name: "Seated Cable Row", group: "หลัง" }, "row");
@@ -750,28 +750,36 @@ it("logs every exercise on one screen with last time as the hint, rests by itsel
   fireEvent.click(await screen.findByRole("button", { name: /Push Pull.*WE · 2 ท่า/ }));
   fireEvent.click(await screen.findByRole("button", { name: "เริ่มบันทึก 2 ท่า" }));
   await screen.findByText(/เสร็จ 0\/2 ท่า/);
+  // The list shows photo, name and a summary only; the sets are inside the exercise.
+  expect(screen.queryByRole("spinbutton", { name: /น้ำหนัก/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "เปิด Chest Press" }));
   // Last time fills the row and stays as the faint hint; there is no separate column for it.
-  const firstLoad = screen.getByRole("spinbutton", { name: "Chest Press เซต 1 น้ำหนัก" });
+  const firstLoad = await screen.findByRole("spinbutton", { name: "เซต 1 น้ำหนัก" });
   expect(firstLoad).toHaveProperty("value", "20");
   expect(firstLoad.getAttribute("placeholder")).toBe("20");
   expect(screen.queryByText("ครั้งก่อน", { selector: ".set-head span" })).toBeNull();
   expect(screen.queryByRole("button", { name: /ใช้ค่าครั้งก่อน/ })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "ยืนยันChest Press เซต 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "ยืนยันเซต 1" }));
   expect(await screen.findByText(/^พัก 0:[34][0-9]$/, {}, { timeout: 4000 })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "เพิ่ม 15 วิ" }));
   expect(screen.getByText(/^พัก (1:00|0:[45][0-9])$/)).toBeTruthy();
-  fireEvent.change(screen.getByRole("spinbutton", { name: "Chest Press เซต 2 น้ำหนัก" }), { target: { value: "25" } });
-  fireEvent.click(screen.getByRole("button", { name: "ยืนยันChest Press เซต 2" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "เซต 2 น้ำหนัก" }), { target: { value: "25" } });
+  fireEvent.click(screen.getByRole("button", { name: "ยืนยันเซต 2" }));
   expect(await screen.findByText(/สถิติใหม่ Chest Press: น้ำหนักมากสุด/)).toBeTruthy();
   // Set type, superset and an empty row that must not be confirmed.
-  fireEvent.click(screen.getByRole("button", { name: "Chest Press เซต 2 ชนิด ปกติ" }));
+  fireEvent.click(screen.getByRole("button", { name: "เซต 2 ชนิด ปกติ" }));
   fireEvent.click(screen.getByRole("button", { name: "F จนหมดแรง" }));
+  fireEvent.click(screen.getByRole("button", { name: "รายการวันนี้" }));
+  // Back in the list the finished sets show as one summary line.
+  expect(await screen.findByText("20 กก. × 12 ครั้ง / 25 กก. × 12 ครั้ง (จนหมดแรง)")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "ตัวเลือก Chest Press" }));
   fireEvent.click(screen.getByRole("button", { name: "ซูเปอร์เซตกับท่าถัดไป" }));
   expect(screen.getAllByText("ซูเปอร์เซต A")).toHaveLength(2);
-  fireEvent.click(screen.getByRole("button", { name: "ยืนยันSeated Cable Row เซต 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "เปิด Seated Cable Row" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ยืนยันเซต 1" }));
   expect(await screen.findByText("กรอกน้ำหนักและจำนวนครั้งก่อนยืนยัน")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "จบการฝึก" }));
+  fireEvent.click(screen.getByRole("button", { name: "รายการวันนี้" }));
+  fireEvent.click(await screen.findByRole("button", { name: "จบการฝึก" }));
   const summary = await screen.findByRole("dialog", { name: "สรุปการฝึก" });
   expect(within(summary).getByText(/\+2.5 กก\. · ปริมาณ/)).toBeTruthy();
   expect(within(summary).getByRole("img", { name: /กล้ามเนื้อที่ใช้: อก/ })).toBeTruthy();
@@ -803,7 +811,7 @@ it("keeps a program exercise that has no machine at this gym and offers to creat
   const made = (await allEntries()).find((e) => e.kind === "machine" && e.data.name === "Seated Cable Row" && e.data.gym === "WE Fitness");
   expect(made).toBeTruthy();
 });
-it("deletes any set, asks once more before deleting a confirmed one, and has no warm-up option", async () => {
+it("deletes any set, asks once more before deleting a confirmed one, and reads an old warm-up flag as a normal set", async () => {
   await save("machine", { name: "Chest Press", thai: "", gym: "WE Fitness", group: "อก", setup: "", cues: "", loadMode: "total" }, "press");
   await save("session", { date: today(), title: "Delete sets", status: "draft", note: "", exercises: [
     { machineId: "press", loadMode: "total", setup: "", note: "", sets: [
@@ -812,14 +820,15 @@ it("deletes any set, asks once more before deleting a confirmed one, and has no 
   location.hash = "#today";
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "ทำต่อจากที่ค้างไว้" }));
-  // An old warm-up flag shows as an ordinary numbered set.
-  expect(await screen.findByRole("button", { name: "Chest Press เซต 1 ชนิด ปกติ" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Chest Press เซต 1 ชนิด ปกติ" }));
-  expect(screen.queryByRole("button", { name: "วอร์ม" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "ลบChest Press เซต 2" }));
-  await waitFor(() => expect(screen.queryByRole("spinbutton", { name: "Chest Press เซต 2 น้ำหนัก" })).toBeNull());
-  fireEvent.click(screen.getByRole("button", { name: "ลบChest Press เซต 1" }));
-  fireEvent.click(await screen.findByRole("button", { name: "ยืนยันลบChest Press เซต 1" }));
+  fireEvent.click(await screen.findByRole("button", { name: "เปิด Chest Press" }));
+  // An old warm-up flag shows as an ordinary numbered set; W is chosen on purpose from the menu.
+  expect(await screen.findByRole("button", { name: "เซต 1 ชนิด ปกติ" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "เซต 1 ชนิด ปกติ" }));
+  expect(screen.getByRole("button", { name: "W วอร์ม" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "ลบเซต 2" }));
+  await waitFor(() => expect(screen.queryByRole("spinbutton", { name: "เซต 2 น้ำหนัก" })).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "ลบเซต 1" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ยืนยันลบเซต 1" }));
   await waitFor(async () => expect((await allEntries()).find((e) => e.id === "delete-sets")!.data.exercises[0].sets).toEqual([]));
 });
 it("copies the workout summary without clipboard permission, and shows the text when the browser blocks every way", async () => {

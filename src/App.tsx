@@ -4791,6 +4791,20 @@ const emptySet = (prev?: SetLog): SetLog => ({
 const isTextLoad = (x: ExerciseLog) =>
   x.loadMode !== "bodyweight" &&
   x.sets.some((a) => a.load === null && typeof a.loadText === "string");
+/** A workout still being logged moves assisted machines to real total weight, typed as help. Finished workouts stay as recorded. */
+export function openDraft(session: Session, entries: Entry[]): Session {
+  if (session.status !== "draft") return session;
+  const bodyweight = latestBodyweight(entries, session.date)?.value;
+  return {
+    ...session,
+    exercises: session.exercises.map((x) => x.loadMode !== "assistance" ? x : {
+      ...x, loadMode: "total",
+      sets: x.sets.map((set) => set.load === null ? { ...set, enteredAs: "assist" as const, bodyweight } : {
+        ...set, enteredAs: "assist" as const, assist: set.load, bodyweight, load: assistedLoad(bodyweight, set.load),
+      }),
+    }),
+  };
+}
 function SessionEditorForm({
   source,
   close,
@@ -4802,7 +4816,7 @@ function SessionEditorForm({
 }) {
   const id = source.id;
   const { entries, run, notify, copy } = useData(),
-    [s, setS] = useState<Session>(() => structuredClone(source.data)),
+    [s, setS] = useState<Session>(() => openDraft(structuredClone(source.data), entries)),
     [stretchProgram, setStretchProgram] = useRememberedView(`stretch-program:${id}`),
     [saving, setSaving] = useState(false),
     [addMachine, setAddMachine] = useState(false),
@@ -5132,8 +5146,8 @@ function SessionEditorForm({
                 const last = latestExercise(entries, x.machineId, s.date, id);
                 const done = x.sets.filter((a) => a.done);
                 const name = m?.name ?? "เครื่อง";
+                // The list is a summary: photo, name and results. Sets are logged after tapping the exercise.
                 const inline = !isStretch(x.machineId) && !x.reportedOnly && !isTextLoad(x);
-                const { primary } = musclesFor(m);
                 const complete = inline ? x.sets.length > 0 && x.sets.every((a) => a.done) : done.length > 0;
                 return (
                   <div
@@ -5155,7 +5169,7 @@ function SessionEditorForm({
                         {x.superset !== undefined && <small className="superset">ซูเปอร์เซต {supersetLetter(x.superset)}</small>}
                         <strong>{m?.name ?? "ไม่ทราบเครื่อง"}</strong>
                         {x.target && <small>เป้า {targetText(x.target)} · เสร็จ {done.length}/{x.target.sets}</small>}
-                        {inline ? (primary.length > 0 && <small>เน้น {muscleText(primary)}</small>) : done.length ? (
+                        {done.length ? (
                           <small className="ok">
                             {done
                               .map((a) => formatSet(a, x.loadMode))
@@ -5216,24 +5230,6 @@ function SessionEditorForm({
                         )}
                         <button type="button" className="danger-text" aria-label={`เอา ${m?.name ?? "ท่านี้"} ออกจากการฝึก`}
                           onClick={() => setRemoveExercise(i)}>เอาออก</button>
-                      </div>
-                    )}
-                    {inline && (
-                      <div className="exercise-sets">
-                        {s.status === "draft" && m && <details className="live-exercise-muscles">
-                          <summary>ท่านี้ได้อะไร</summary>
-                          <ExerciseMuscleMap machine={m} />
-                        </details>}
-                        <SetTable x={x} prefix={`${name} `} showRpe={showRpe()}
-                          previous={previousExercise(entries, x.machineId, { id, date: s.date })?.exercise}
-                          unit={loadInputFor(x, m)} bodyweight={latestBodyweight(entries, s.date)}
-                          patch={(j, p) => patchSet(i, j, p)}
-                          remove={(j) => update(i, { ...x, sets: x.sets.filter((_, k) => k !== j) })}
-                          toggle={(j) => toggleSet(i, j)} />
-                        <button type="button" className="text-button" aria-label={`เพิ่มเซต ${name}`}
-                          onClick={() => update(i, { ...x, sets: [...x.sets, emptySet(x.sets.at(-1))] })}>
-                          <Plus size={15} /> เพิ่มเซต
-                        </button>
                       </div>
                     )}
                   </div>
