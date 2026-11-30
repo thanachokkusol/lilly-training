@@ -6,6 +6,98 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "C284D923": {
+    file: "reverse-lunge.jpg",
+    description: "ก้าวขาไปด้านหลังแล้วย่อตัว โดยให้เท้าหน้ายังวางเต็มพื้น เน้นต้นขาด้านหน้า",
+  },
+  "062AB91A": {
+    file: "seated-calf-raise.jpg",
+    description: "นั่งให้แป้นพาดต้นขา แล้วยกส้นขึ้นโดยให้หน้าเท้าวางบนแป้น เน้นกล้ามน่อง",
+  },
+  "F1D60854": {
+    file: "seated-cable-row-bar-grip.jpg",
+    description: "นั่งดึงบาร์ตรงที่จับกว้างเท่าไหล่เข้าหาท้อง เน้นหลังส่วนบน",
+  },
+  "3601968B": {
+    file: "flat-dumbbell-bench-press.jpg",
+    description: "นอนบนม้านั่งราบแล้วดันดัมเบลสองข้างขึ้นเหนืออก เน้นกล้ามอก",
+  },
+  "046E25A2": {
+    file: "reverse-grip-lat-pulldown.jpg",
+    description: "นั่งดึงบาร์เคเบิลแบบจับหงายลงด้านหน้าอก เน้นกล้ามปีก",
+  },
+  "E3EDA509": {
+    file: "side-plank.jpg",
+    description: "ค้ำตัวด้วยศอกด้านล่างแล้วยกสะโพกให้ลำตัวเป็นแนวตรง เน้นกล้ามหน้าท้องด้านข้าง",
+  },
+  "2EE45F81": {
+    file: "single-arm-lat-pulldown.jpg",
+    description: "นั่งดึงด้ามเคเบิลมือเดียวจากเหนือศีรษะลงข้างลำตัว เน้นกล้ามปีกข้างที่ดึง",
+  },
+  "23A48484": {
+    file: "kneeling-cable-crunch.jpg",
+    description: "คุกเข่าจับเชือกข้างศีรษะแล้วม้วนลำตัวเข้าหาเชิงกราน เน้นกล้ามหน้าท้อง",
+  },
+  "128A2381": {
+    file: "bodyweight-step-up.jpg",
+    description: "ก้าวขึ้นกล่องด้วยเท้าที่วางเต็มแป้น ใช้ต้นขาด้านหน้าและก้น",
+  },
+  "CC55119B": {
+    file: "cable-pallof-press.jpg",
+    description: "ยืนหันข้างให้รอก เหยียดมือออกด้านหน้าโดยต้านแรงหมุนของสาย เน้นแกนกลาง",
+  },
+  "09C9F635": {
+    file: "lying-leg-raise.jpg",
+    description: "นอนหงายแล้วยกขาคู่โดยคุมหลังล่างให้อยู่กับพื้น ใช้กล้ามหน้าท้องประคองลำตัว",
+  },
+  "D2387AB1": {
+    file: "straight-arm-lat-pulldown.jpg",
+    description: "ยืนดึงบาร์จากรอกสูงเข้าหาต้นขาโดยรักษามุมศอก เน้นกล้ามปีก",
+  },
+  "05293BCA": {
+    file: "dumbbell-sumo-squat.jpg",
+    description: "ยืนเท้ากว้างถือดัมเบลระหว่างขา แล้วย่อโดยให้เข่าตามแนวปลายเท้า เน้นต้นขาด้านหน้า",
+  },
+  "BF6ECE89": {
+    file: "dumbbell-step-up.jpg",
+    description: "ถือดัมเบลสองข้างแล้วก้าวขึ้นกล่องด้วยเท้าที่วางเต็มแป้น เน้นต้นขาด้านหน้า",
+  },
+  "A69FF221": {
+    file: "arnold-dumbbell-press.jpg",
+    description: "เริ่มถือดัมเบลหน้าไหล่แบบหันฝ่ามือเข้าหาตัว แล้วหมุนฝ่ามือออกขณะดันขึ้น เน้นไหล่",
+  },
+  "473CF5B8": {
+    file: "lever-lat-pulldown.jpg",
+    description: "นั่งดึงแขนคานของเครื่องจากเหนือศีรษะลงพร้อมกัน เน้นกล้ามปีก",
+  },
+  "50C613D0": {
+    file: "farmers-walk.jpg",
+    description: "เดินตัวตรงโดยถือน้ำหนักข้างลำตัวทั้งสองมือ ใช้กล้ามจับของท่อนแขนและบ่าประคองน้ำหนัก",
+  },
+  "FFDA283B": {
+    file: "dumbbell-reverse-lunge.jpg",
+    description: "ถือดัมเบลสองข้างแล้วก้าวถอยหลังและย่อตัว เน้นต้นขาด้านหน้าของขาที่รับน้ำหนัก",
+  },
+  "B5D3A742": {
+    file: "dumbbell-bulgarian-split-squat.jpg",
+    description: "วางเท้าหลังบนม้านั่ง ถือดัมเบลสองข้าง แล้วงอเข่าหน้าเพื่อลดตัว เน้นต้นขาด้านหน้า",
+  },
+  "F49E31D6": {
+    file: "mountain-climber.jpg",
+    description: "ค้ำมือในท่าแพลงก์สูง แล้วดึงเข่าเข้าหาอกสลับข้าง ใช้แกนกลางคุมลำตัว",
+  },
+  "07B38369": {
+    file: "incline-dumbbell-bench-press.jpg",
+    description: "นอนพิงม้านั่งเอียงแล้วดันดัมเบลคู่จากอกส่วนบนขึ้นด้านบน เน้นอกส่วนบน",
+  },
+  "BB83BDDE": {
+    file: "bodyweight-russian-twist.jpg",
+    description: "นั่งเอนตัวเล็กน้อย ประสานมือแล้วหมุนลำตัวสลับด้าน ใช้กล้ามหน้าท้องด้านข้าง",
+  },
+  "6DA40660": {
+    file: "standing-dumbbell-calf-raise.jpg",
+    description: "ถือดัมเบลสองข้างแล้วเขย่งขึ้นลงด้วยข้อเท้า เน้นกล้ามน่อง",
+  },
   "1DF4A847": {
     file: "chest-supported-seated-row.jpg",
     description: "นั่งให้อกแนบแผ่นรองแล้วดึงด้ามเข้าหาลำตัว เน้นหลังส่วนบนและกล้ามปีก",
