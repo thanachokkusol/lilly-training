@@ -122,6 +122,9 @@ it("shows both workout types on the actual date and opens the day's details", as
 it.each([
   ["Two-Hand Kettlebell Swing", "kettlebell-swing.jpg"],
   ["Forward Lunge", "forward-lunge.jpg"],
+  ["Dumbbell Concentration Curl", "concentration-curl.jpg"],
+  ["Dumbbell Reverse Curl", "dumbbell-reverse-curl.jpg"],
+  ["Lying Dumbbell Triceps Extension", "lying-dumbbell-triceps-extension.jpg"],
 ] as const)("uses the new anatomy illustration for %s and allows photo uploads", async (name, file) => {
   location.hash = "#machines";
   render(<App />);
@@ -134,9 +137,6 @@ it.each([
 });
 it.each([
   ["Kettlebell Upright Row", "home-kb-upright-row", 1],
-  ["Dumbbell Concentration Curl", "home-db-concentration-curl", 2],
-  ["Dumbbell Reverse Curl", "home-db-reverse-curl", 2],
-  ["Lying Dumbbell Triceps Extension", "home-db-lying-extension", 2],
 ] as const)("shows %s under the home filter with editable photos", async (name, id, frameCount) => {
   location.hash = "#machines";
   render(<App />);
@@ -452,7 +452,8 @@ it("shows the identified Jett machine once, with its own photo and gym-name butt
   expect(detail.queryByRole("button", { name: "เปิดรูปเครื่อง" })).toBeNull();
   // Its own photo comes first; the illustration follows, marked as such; the legacy Jett photo is not repeated.
   expect(detail.getByText(/^1 \/ \d · Jett$/)).toBeTruthy();
-  expect(detail.queryAllByRole("button", { name: /^เปิดรูป ภาพประกอบ$/ }).length).toBeGreaterThan(0);
+  expect(detail.getByRole("button", { name: "เปิดรูป ภาพสาธิตท่า" })).toBeTruthy();
+  expect(detail.queryByRole("button", { name: "เปิดรูป ภาพประกอบ" })).toBeNull();
   expect(detail.queryAllByRole("button", { name: /^เปิดรูป (WE Fitness|Jett)$/ })).toEqual([]);
   expect((await allEntries()).find((entry) => entry.id === "jett-crunch")?.data).toEqual(other);
 });

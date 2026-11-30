@@ -6,6 +6,62 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "8BEBFED6": {
+    file: "machine-hip-adduction.jpg",
+    description: "นั่งหุบขาเข้าด้านในกับแป้นเครื่อง เน้นกล้ามต้นขาด้านใน",
+  },
+  "F4B4C6EE": {
+    file: "machine-hip-abduction.jpg",
+    description: "นั่งกางขาออกดันแป้นด้านนอกต้นขา เน้นกล้ามกางสะโพก",
+  },
+  "724CDE60": {
+    file: "concentration-curl.jpg",
+    description: "นั่งพิงต้นแขนกับต้นขาด้านในแล้วม้วนดัมเบลขึ้น เน้นกล้ามหน้าแขน",
+  },
+  "D8281C62": {
+    file: "machine-rear-delt-fly.jpg",
+    description: "นั่งหันเข้าพนักแล้วกางแขนออกระดับไหล่ เน้นกล้ามไหล่ด้านหลัง",
+  },
+  "6A8D3193": {
+    file: "t-bar-row-chest-supported.jpg",
+    description: "ดึงด้ามเครื่องทีบาร์เข้าหาลำตัวโดยให้อกแนบแผ่นรอง เน้นหลังส่วนบนและกล้ามปีก",
+  },
+  "2C37EC5E": {
+    file: "assisted-pull-up.jpg",
+    description: "ดึงตัวขึ้นโดยวางเข่าบนแผ่นรับน้ำหนักช่วย เน้นกล้ามปีก",
+  },
+  "B567DD46": {
+    file: "dumbbell-reverse-curl.jpg",
+    description: "ยืนม้วนดัมเบลด้วยการจับคว่ำ เน้นกล้ามหน้าแขนและท่อนแขน",
+  },
+  "23E92538": {
+    file: "dumbbell-bent-over-row.jpg",
+    description: "ก้มจากสะโพกแล้วดึงดัมเบลสองข้างเข้าหาลำตัว เน้นกล้ามหลังส่วนบนและปีก",
+  },
+  "EB43ADD4": {
+    file: "machine-abdominal-crunch.jpg",
+    description: "นั่งบนเครื่องแล้วงอลำตัวเข้าหาเชิงกราน เน้นกล้ามท้องด้านหน้า",
+  },
+  "D8911FC4": {
+    file: "dead-bug.jpg",
+    description: "นอนหงายแล้วเหยียดแขนและขาคนละข้างสลับกัน เน้นกล้ามหน้าท้อง",
+  },
+  "4E5257DE": {
+    file: "close-grip-lat-pulldown.jpg",
+    description: "นั่งดึงด้ามวีจากเหนือศีรษะลงด้านหน้าอก เน้นกล้ามปีก",
+  },
+  "9DCE2D64": {
+    file: "machine-chest-fly.jpg",
+    description: "นั่งบนเครื่องเพกเดกแล้วพาแขนเข้าหากันด้านหน้าอก เน้นกล้ามอก",
+  },
+  "422B08F1": {
+    file: "dumbbell-lateral-raise.jpg",
+    description: "ยืนยกดัมเบลออกด้านข้างถึงระดับไหล่ เน้นกล้ามไหล่ด้านข้าง",
+  },
+  "68F8A292": {
+    file: "lying-dumbbell-triceps-extension.jpg",
+    description: "นอนบนม้านั่ง งอแล้วเหยียดศอกเพื่อยกดัมเบล เน้นกล้ามหลังแขน",
+  },
   "F8A0FCCA": {
     file: "kettlebell-swing.jpg",
     description: "เหวี่ยงเคตเทิลเบลสองมือจากระหว่างขาขึ้นระดับอก เน้นก้นและต้นขาด้านหลัง",

@@ -172,7 +172,7 @@ export function exerciseGuide(name: string) {
 
 export function exerciseGuideFrames(guide: string) {
   // The new frame number also replaces older copies already saved as gallery photos.
-  if (["Doorway_Chest_Stretch", "Wall_Chest_Stretch_Straight", "Wall_Chest_Stretch_Elbow",
+  if (["Chair_Squat", "Doorway_Chest_Stretch", "Wall_Chest_Stretch_Straight", "Wall_Chest_Stretch_Elbow",
     "Kneeling_Hip_Flexor", "Side_Lying_Quad_Stretch", "Seated_Floor_Hamstring_Stretch",
     "Ankle_On_The_Knee", "Calf_Stretch_Hands_Against_Wall", "Childs_Pose", "Cobra_Stretch"].includes(guide)) return [3];
   return guide === "Kettlebell_Upright_Row" ? [0] : [0, 1];
