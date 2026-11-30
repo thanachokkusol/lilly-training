@@ -120,9 +120,20 @@ it("shows both workout types on the actual date and opens the day's details", as
   expect(screen.getByRole("button", { name: `${dateLabel(date)} · Strength และ Cardio` })).toBeTruthy();
 });
 it.each([
-  ["Two-Hand Kettlebell Swing", "home-kb-swing", 2],
+  ["Two-Hand Kettlebell Swing", "kettlebell-swing.jpg"],
+  ["Forward Lunge", "forward-lunge.jpg"],
+] as const)("uses the new anatomy illustration for %s and allows photo uploads", async (name, file) => {
+  location.hash = "#machines";
+  render(<App />);
+  fireEvent.change(await screen.findByLabelText("ฟิตเนส"), { target: { value: "ที่บ้าน" } });
+  fireEvent.click(await screen.findByRole("heading", { name }));
+  const dialog = await topDialog();
+  expect(dialog.getByRole("img", { name: `${name} · ภาพสาธิตท่า` }).getAttribute("src"))
+    .toContain(`/anatomy-guides/${file}`);
+  expect(dialog.getByLabelText("เลือกรูป")).toBeTruthy();
+});
+it.each([
   ["Kettlebell Upright Row", "home-kb-upright-row", 1],
-  ["Forward Lunge", "home-forward-lunge", 2],
   ["Dumbbell Concentration Curl", "home-db-concentration-curl", 2],
   ["Dumbbell Reverse Curl", "home-db-reverse-curl", 2],
   ["Lying Dumbbell Triceps Extension", "home-db-lying-extension", 2],

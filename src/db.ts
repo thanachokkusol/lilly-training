@@ -72,8 +72,9 @@ export async function removeEmptyNovemberPulldown() {
 }
 export async function addBundledMachinePhotos(machineId: string, name: string, guide: string) {
   assertWritable();
+  const prefix = `guide-photo-${machineId}-`;
   const candidates = exerciseGuideFrames(guide).map((frame) => ({
-    id: `guide-photo-${machineId}-${frame}`,
+    id: `${prefix}${frame}`,
     url: `${import.meta.env.BASE_URL}exercise-guides/${guide}/${frame}.jpg`,
   }));
   const missing = (await Promise.all(candidates.map(async (photo) => {
@@ -92,9 +93,12 @@ export async function addBundledMachinePhotos(machineId: string, name: string, g
       data: { machineId, label: name, mime: "image/jpeg" },
     });
   }
-  const retired = await records.get(`guide-photo-${machineId}-0`) as Entry | undefined;
-  if (retired && !retired.deleted && !exerciseGuideFrames(guide).includes(0))
-    await records.put({ ...retired, deleted: true, dirty: true, updatedAt: new Date().toISOString() });
+  const activeIds = new Set(candidates.map((photo) => photo.id));
+  const bundled = await records.getAll(IDBKeyRange.bound(prefix, `${prefix}\uffff`)) as Entry[];
+  for (const retired of bundled) {
+    if (retired.kind === "photo" && retired.data.machineId === machineId && !retired.deleted && !activeIds.has(retired.id))
+      await records.put({ ...retired, deleted: true, dirty: true, updatedAt: new Date().toISOString() });
+  }
   await tx.done;
 }
 export async function addMissingHomeTraining(obsoleteId?: string) {

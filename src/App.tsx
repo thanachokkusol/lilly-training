@@ -1627,7 +1627,8 @@ function MachineCover({ entry, entries }: { entry: Entry; entries: Entry[] }) {
     <img loading="lazy" src={anatomyImageUrl(anatomy.file)} alt={anatomy.description} />;
   const guide = m.gym === homeGym ? exerciseGuide(m.name) : undefined;
   const frame = guide ? exerciseGuideFrames(guide)[0] : 0;
-  const replaced = coverPhoto === `guide-photo-${entry.id}-0` && frame !== 0;
+  const replaced = !!guide && !!coverPhoto?.startsWith(`guide-photo-${entry.id}-`) &&
+    !exerciseGuideFrames(guide).some((candidate) => coverPhoto === `guide-photo-${entry.id}-${candidate}`);
   return guide && (replaced || (!coverPhoto && !entries.some((item) => item.id === `guide-photo-${entry.id}-${frame}`)))
     ? <img loading="lazy" src={`${import.meta.env.BASE_URL}exercise-guides/${guide}/${frame}.jpg`} alt={`ภาพประกอบ ${m.name}`} />
     : <Photo id={coverPhoto} alt={m.name} lazy />;
@@ -1707,16 +1708,20 @@ function exerciseGallery(entries: Entry[], id: string): GalleryItem[] {
   for (const v of [own, ...variants.filter((x) => x.id !== id)]) {
     const guide = !anatomy && v.data.gym !== "Jett" ? exerciseGuide(v.data.name) : undefined;
     const { photos } = machinePhotoIds(entries, v.id, v.data);
+    const guideFrames = guide ? exerciseGuideFrames(guide) : [];
+    const availableFrames = new Set<number>();
     for (const p of photos) {
       const frame = p.id.startsWith("guide-photo-") ? p.id.slice(p.id.lastIndexOf("-") + 1) : null;
       if (frame !== null) {
         if (anatomy) continue;
-        if (guide && !exerciseGuideFrames(guide).includes(Number(frame))) continue;
+        if (guide && !guideFrames.includes(Number(frame))) continue;
+        availableFrames.add(Number(frame));
         guides.push({ key: `guide:${guide ?? v.id}:${frame}`, photoId: p.id, label: "ภาพประกอบ", machineId: v.id });
       } else (v.id === id ? mine : others).push({ key: p.id, photoId: p.id, label: variantLabel(entries, v, variants), machineId: v.id });
     }
-    if (guide && !photos.some((p) => p.id.startsWith("guide-photo-")))
-      for (const frame of exerciseGuideFrames(guide))
+    if (guide)
+      for (const frame of guideFrames.filter((candidate) => !availableFrames.has(candidate) &&
+        !entries.some((photo) => photo.id === `guide-photo-${v.id}-${candidate}` && photo.deleted)))
         guides.push({ key: `guide:${guide}:${frame}`, src: `${import.meta.env.BASE_URL}exercise-guides/${guide}/${frame}.jpg`,
           label: "ภาพประกอบ", machineId: v.id });
   }

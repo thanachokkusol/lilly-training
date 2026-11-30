@@ -6,6 +6,27 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "F8A0FCCA": {
+    file: "kettlebell-swing.jpg",
+    description: "เหวี่ยงเคตเทิลเบลสองมือจากระหว่างขาขึ้นระดับอก เน้นก้นและต้นขาด้านหลัง",
+  },
+  "5E1A7777": {
+    file: "forward-lunge.jpg",
+    description: "ก้าวไปข้างหน้าแล้วย่อตัวด้วยน้ำหนักตัว เน้นกล้ามต้นขาด้านหน้าและมีก้นช่วย",
+  },
+  "7EB3F7C3": {
+    file: "machine-chest-press.jpg",
+    description: "นั่งดันมือจับเครื่องจากระดับอกไปข้างหน้า เน้นกล้ามอกโดยมีไหล่หน้าและหลังแขนช่วย",
+  },
+  "0393F233": {
+    file: "seated-cable-row-v-grip.jpg",
+    description: "นั่งดึงมือจับตัววีเข้าหาลำตัว เน้นกล้ามหลังส่วนบนและกล้ามปีก",
+  },
+  "C7973E0E": {
+    file: "leg-press.jpg",
+    description: "ดันแป้นเครื่องถีบขาเฉียงด้วยเท้าทั้งสองข้าง เน้นกล้ามต้นขาด้านหน้า",
+    label: "ภาพสาธิตเครื่องถีบขาแบบเฉียง",
+  },
   "6A6C31A5": {
     file: "lat-pulldown.jpg",
     description: "นั่งดึงบาร์กว้างจากเหนือศีรษะลงด้านหน้าอก เน้นกล้ามปีกด้านข้างหลัง",

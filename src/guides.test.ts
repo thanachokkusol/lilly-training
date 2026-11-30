@@ -18,6 +18,7 @@ it("bundles a picture for every home exercise and stretch", () => {
 it("replaces a saved copy of the wrong stretch drawing with the new pictures", async () => {
   const id = "home-stretch-wall-straight";
   await save("photo", { machineId: id, label: "old", mime: "image/jpeg" }, `guide-photo-${id}-0`);
+  await save("photo", { machineId: id, label: "old", mime: "image/jpeg" }, `guide-photo-${id}-1`);
   await save("photo", { machineId: id, label: "mine", mime: "image/jpeg" }, "own-photo");
   const request = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Blob(["photo"])));
   try {
@@ -26,8 +27,9 @@ it("replaces a saved copy of the wrong stretch drawing with the new pictures", a
     request.mockRestore();
   }
   expect((await getEntry(`guide-photo-${id}-0`))?.deleted).toBe(true);
+  expect((await getEntry(`guide-photo-${id}-1`))?.deleted).toBe(true);
   expect((await allEntries()).filter((entry) => !entry.deleted).map((entry) => entry.id).sort())
-    .toEqual([`guide-photo-${id}-1`, `guide-photo-${id}-2`, "own-photo"]);
+    .toEqual([`guide-photo-${id}-3`, "own-photo"]);
   // Opening an unchanged exercise never removes its first picture.
   await save("photo", { machineId: "home-crunch", label: "Crunch", mime: "image/jpeg" }, "guide-photo-home-crunch-0");
   await save("photo", { machineId: "home-crunch", label: "Crunch", mime: "image/jpeg" }, "guide-photo-home-crunch-1");
