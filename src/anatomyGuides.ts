@@ -6,6 +6,26 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "2AF8B552": {
+    file: "fire-hydrant.jpg",
+    description: "ค้ำมือและเข่า กางเข่าข้างหนึ่งออกโดยคงมุมเข่าและแนวสะโพก เน้นก้นด้านข้าง",
+  },
+  "022DF610": {
+    file: "bodyweight-sit-up.jpg",
+    description: "นอนชันเข่า กอดอก แล้วม้วนลำตัวขึ้นจนเป็นท่านั่ง เน้นกล้ามหน้าท้อง",
+  },
+  "9237BA12": {
+    file: "weighted-sit-up.jpg",
+    description: "นอนชันเข่า กอดแผ่นน้ำหนักไว้หน้าอก แล้วม้วนลำตัวจนเป็นท่านั่ง เน้นกล้ามหน้าท้อง",
+  },
+  "9273BA17": {
+    file: "rope-straight-arm-pulldown.jpg",
+    description: "จับปลายเชือกสองข้าง ดึงลงมาถึงต้นขาโดยคงมุมศอก เน้นกล้ามปีก",
+  },
+  "6FCD7755": {
+    file: "bodyweight-chest-dip.jpg",
+    description: "ค้ำบนราวคู่ โน้มตัวไปหน้าเล็กน้อย แล้วงอศอกลดตัวก่อนดันขึ้น เน้นกล้ามอก",
+  },
   "CC016611": {
     file: "bodyweight-clamshell.jpg",
     description: "นอนตะแคงงอเข่า ให้เท้ายังแตะกันขณะเปิดเข่าบน เน้นกล้ามก้นด้านข้าง",
