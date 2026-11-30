@@ -6,6 +6,42 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "797F0782": {
+    file: "dumbbell-upright-row.jpg",
+    description: "ยืนดึงดัมเบลสองข้างขึ้นด้านหน้าโดยให้ศอกกางออก เน้นกล้ามไหล่ด้านข้าง",
+  },
+  "50DFDFAB": {
+    file: "incline-barbell-bench-press.jpg",
+    description: "นอนพิงม้านั่งเอียงแล้วดันบาร์เบลจากอกส่วนบนขึ้นด้านบน เน้นกล้ามอกส่วนบน",
+  },
+  "D04AC939": {
+    file: "barbell-back-squat.jpg",
+    description: "วางบาร์บนบ่าส่วนบนแล้วย่อเข่าพร้อมสะโพก โดยคงเท้าเต็มพื้น เน้นต้นขาด้านหน้าและก้น",
+  },
+  "12017185": {
+    file: "flat-dumbbell-chest-fly.jpg",
+    description: "นอนบนม้านั่งราบ เปิดแขนออกด้านข้างโดยงอศอกเล็กน้อย แล้วพาดัมเบลเข้าหากันเหนืออก เน้นกล้ามอก",
+  },
+  "A5AC6449": {
+    file: "barbell-bicep-curl.jpg",
+    description: "ยืนจับบาร์เบลหงายมือแล้วงอศอกยกบาร์ โดยให้ต้นแขนอยู่ข้างลำตัว เน้นหน้าแขน",
+  },
+  "C6272009": {
+    file: "conventional-barbell-deadlift.jpg",
+    description: "จับบาร์จากพื้นแล้วเหยียดเข่ากับสะโพกจนยืนตรง เน้นก้นและต้นขาด้านหลัง",
+  },
+  "FAB6EB2F": {
+    file: "dumbbell-preacher-curl.jpg",
+    description: "แนบต้นแขนกับแท่นลาดแล้วงอศอกยกดัมเบลข้างเดียว เน้นกล้ามหน้าแขน",
+  },
+  "D82EA543": {
+    file: "kneeling-band-pulldown.jpg",
+    description: "คุกเข่าหันหน้าเข้าหาจุดยึดยางด้านบน แล้วดึงศอกลงข้างลำตัว เน้นกล้ามปีก",
+  },
+  "79D0BB3A": {
+    file: "flat-barbell-bench-press.jpg",
+    description: "นอนบนม้านั่งราบแล้วดันบาร์เบลจากอกขึ้นด้านบน ขณะวางเท้าเต็มพื้น เน้นกล้ามอก",
+  },
   "C284D923": {
     file: "reverse-lunge.jpg",
     description: "ก้าวขาไปด้านหลังแล้วย่อตัว โดยให้เท้าหน้ายังวางเต็มพื้น เน้นต้นขาด้านหน้า",
