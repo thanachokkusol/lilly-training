@@ -6,6 +6,38 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "CC016611": {
+    file: "bodyweight-clamshell.jpg",
+    description: "นอนตะแคงงอเข่า ให้เท้ายังแตะกันขณะเปิดเข่าบน เน้นกล้ามก้นด้านข้าง",
+  },
+  "567FB505": {
+    file: "supine-heel-taps.jpg",
+    description: "นอนชันเข่า ยกสะบักเล็กน้อยแล้วเอื้อมมือแตะส้นเท้าข้างเดียวกัน เน้นหน้าท้องด้านข้าง",
+  },
+  "D20D7BBE": {
+    file: "sumo-barbell-deadlift.jpg",
+    description: "ตั้งเท้ากว้าง จับบาร์ระหว่างเข่า แล้วเหยียดเข่าและสะโพกพร้อมกัน ใช้ก้นและต้นขาด้านใน",
+  },
+  "C8706C80": {
+    file: "wall-sit.jpg",
+    description: "ไถลหลังลงตามผนังจนต้นขาเกือบขนานพื้น แล้วค้างไว้ เน้นต้นขาด้านหน้า",
+  },
+  "7952B5CD": {
+    file: "reverse-crunch.jpg",
+    description: "นอนหงายงอเข่าแล้วม้วนเชิงกรานให้ก้นลอยจากพื้นเล็กน้อย เน้นหน้าท้อง",
+  },
+  "987234AB": {
+    file: "floor-glute-kickback.jpg",
+    description: "ค้ำมือและเข่า แล้วยกต้นขาข้างหนึ่งไปด้านหลังโดยยังงอเข่า เน้นก้นข้างที่ยก",
+  },
+  "D57C2EC7": {
+    file: "barbell-hip-thrust.jpg",
+    description: "พาดหลังส่วนบนบนม้านั่ง วางบาร์ที่ร่องสะโพก แล้วดันสะโพกขึ้นจนลำตัวเป็นแนวตรงถึงเข่า เน้นก้น",
+  },
+  "1B2B1E7C": {
+    file: "bodyweight-pull-up.jpg",
+    description: "โหนบาร์แบบคว่ำมือจากท่าแขนเหยียด แล้วดึงตัวจนคางพ้นบาร์ เน้นกล้ามปีก",
+  },
   "D0C4A899": {
     file: "single-arm-cable-row.jpg",
     description: "ยืนเท้าเหลื่อมแล้วดึงด้ามเคเบิลมือเดียวเข้าข้างลำตัว เน้นหลังส่วนบนข้างที่ดึง",
