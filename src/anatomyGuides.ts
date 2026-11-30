@@ -6,6 +6,90 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "1DF4A847": {
+    file: "chest-supported-seated-row.jpg",
+    description: "นั่งให้อกแนบแผ่นรองแล้วดึงด้ามเข้าหาลำตัว เน้นหลังส่วนบนและกล้ามปีก",
+  },
+  "0EB695C9": {
+    file: "horizontal-leg-press.jpg",
+    description: "ใช้เท้าสองข้างดันแป้นเครื่องแนวนอนโดยให้หลังพิงเบาะ เน้นต้นขาด้านหน้า",
+  },
+  "BE640BA0": {
+    file: "cable-face-pull.jpg",
+    description: "ดึงเชือกเคเบิลแยกออกข้างใบหน้าโดยยกศอกระดับไหล่ เน้นไหล่หลัง",
+  },
+  "11A123F3": {
+    file: "seated-machine-leg-curl.jpg",
+    description: "นั่งล็อกต้นขาไว้กับแป้นแล้วงอเข่าดึงลูกกลิ้งลงใต้เบาะ เน้นต้นขาด้านหลัง",
+  },
+  "4B4BF8C2": {
+    file: "assisted-triceps-dip.jpg",
+    description: "คุกเข่าบนแป้นช่วยของเครื่อง แล้วงอและเหยียดศอกบนราวคู่ เน้นหลังแขน",
+  },
+  "9237BAD1": {
+    file: "machine-shoulder-press.jpg",
+    description: "นั่งดันด้ามเครื่องจากระดับหูขึ้นเหนือศีรษะ เน้นกล้ามไหล่",
+  },
+  "72CFFAD5": {
+    file: "stiff-legged-dumbbell-deadlift.jpg",
+    description: "พับสะโพกถือดัมเบลสองข้างโดยงอเข่าเล็กน้อย เน้นต้นขาด้านหลัง",
+  },
+  "6AC96645": {
+    file: "standing-dumbbell-shoulder-press.jpg",
+    description: "ยืนดันดัมเบลคู่ขึ้นเหนือศีรษะ เน้นไหล่หน้าและด้านข้าง",
+  },
+  "3765684D": {
+    file: "overhead-dumbbell-triceps-extension.jpg",
+    description: "ยืนถือดัมเบลลูกเดียวสองมือ งอและเหยียดศอกเหนือศีรษะ เน้นหลังแขน",
+  },
+  "AF328E3D": {
+    file: "machine-bicep-curl.jpg",
+    description: "นั่งงอศอกยกมือจับเครื่องโดยวางต้นแขนแนบแป้น เน้นหน้าแขน",
+  },
+  "B8127AD1": {
+    file: "lying-leg-curl.jpg",
+    description: "นอนคว่ำแล้วงอเข่าดึงลูกกลิ้งเข้าหาก้น เน้นต้นขาด้านหลัง",
+  },
+  "6127A3AD": {
+    file: "dumbbell-triceps-kickback.jpg",
+    description: "ค้ำมือบนม้านั่งแล้วเหยียดศอกของแขนที่ถือดัมเบลไปด้านหลัง เน้นหลังแขน",
+  },
+  "E05C2C38": {
+    file: "standing-machine-calf-raise.jpg",
+    description: "ยืนเขย่งส้นบนแป้นเครื่องโดยให้เข่าอยู่ตำแหน่งเดิม เน้นกล้ามน่อง",
+  },
+  "B537D09F": {
+    file: "dumbbell-forward-lunge.jpg",
+    description: "ก้าวไปข้างหน้าแล้วย่อตัวโดยถือดัมเบลสองข้าง เน้นต้นขาด้านหน้า",
+  },
+  "C6C9B8A0": {
+    file: "forearm-plank.jpg",
+    description: "ค้ำตัวด้วยศอกและปลายเท้า จัดลำตัวให้ตรง เน้นกล้ามหน้าท้อง",
+  },
+  "DC59D143": {
+    file: "side-lying-hip-abduction.jpg",
+    description: "นอนตะแคงแล้วกางขาด้านบนโดยรักษาสะโพกซ้อนกัน เน้นกล้ามก้นด้านข้าง",
+  },
+  "9B13BA4B": {
+    file: "kettlebell-sumo-high-pull.jpg",
+    description: "ตั้งเท้ากว้าง ยืดขาและสะโพก แล้วดึงเคตเทิลเบลขึ้นด้านหน้า ใช้ต้นขา ก้น และบ่า",
+  },
+  "DCF3B31B": {
+    file: "floor-crunch.jpg",
+    description: "นอนชันเข่าแล้วม้วนไหล่ขึ้นเล็กน้อย โดยให้หลังล่างติดพื้น เน้นหน้าท้อง",
+  },
+  "FBF92739": {
+    file: "incline-machine-chest-press.jpg",
+    description: "นั่งพิงเบาะเอียงแล้วดันด้ามออกเฉียงขึ้น เน้นกล้ามอกส่วนบน",
+  },
+  "93A552C6": {
+    file: "straight-bar-triceps-pushdown.jpg",
+    description: "จับบาร์ตรงแบบคว่ำมือแล้วเหยียดศอกกดบาร์ลง เน้นกล้ามหลังแขน",
+  },
+  "BD0AD077": {
+    file: "bird-dog.jpg",
+    description: "ค้ำมือและเข่าบนพื้น แล้วเหยียดแขนกับขาคนละข้าง เน้นก้นข้างที่ยกและหลังล่าง",
+  },
   "8BEBFED6": {
     file: "machine-hip-adduction.jpg",
     description: "นั่งหุบขาเข้าด้านในกับแป้นเครื่อง เน้นกล้ามต้นขาด้านใน",

@@ -236,11 +236,9 @@ it("starts today's home program with planned sets, guide photos and the cool-dow
   expect(focus.getByText("เป้าวันนี้ 3 เซต × 12 ครั้ง")).toBeTruthy();
   expect(focus.getByRole("heading", { name: "ท่านี้ได้อะไร" })).toBeTruthy();
   expect(focus.getByRole("img", { name: /กล้ามเนื้อที่ใช้: หน้าท้อง/ })).toBeTruthy();
-  // Both illustration frames, one at a time, each marked as an illustration.
-  expect(focus.getByAltText("Crunch · ภาพประกอบ")).toBeTruthy();
-  expect(focus.getByText("1 / 2 · ภาพประกอบ")).toBeTruthy();
-  fireEvent.click(focus.getByRole("button", { name: "รูปถัดไป" }));
-  expect(focus.getByText("2 / 2 · ภาพประกอบ")).toBeTruthy();
+  expect(focus.getByAltText("Crunch · ภาพสาธิตท่า").getAttribute("src"))
+    .toContain("/anatomy-guides/floor-crunch.jpg");
+  expect(focus.queryByAltText("Crunch · ภาพประกอบ")).toBeNull();
   fireEvent.click(focus.getByRole("button", { name: "ยืนยันเซต 1" }));
   fireEvent.click(focus.getByRole("button", { name: /รายการวันนี้/ }));
   expect(await screen.findByText(/เป้า 3 เซต × 12 ครั้ง · เสร็จ 1\/3/)).toBeTruthy();
