@@ -601,8 +601,7 @@ it("lets a machine photo and its illustration coexist, then removes and restores
   dialog = await topDialog();
   fireEvent.click(dialog.getByRole("button", { name: "ลบรูปที่เปิด" }));
   fireEvent.click((await topDialog()).getByRole("button", { name: "ยืนยันลบรูป" }));
-  dialog = await topDialog();
-  fireEvent.click(await dialog.findByRole("button", { name: "เพิ่มภาพสาธิตกลับ" }));
+  fireEvent.click(await screen.findByRole("button", { name: "เพิ่มภาพสาธิตกลับ" }));
   await waitFor(async () => expect((await allEntries()).find((entry) => entry.id === id)?.data.anatomyPhoto).toBeUndefined());
 });
 it("shows remaining time until the full 150-minute goal is reached", async () => {
