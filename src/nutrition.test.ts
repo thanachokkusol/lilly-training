@@ -7,6 +7,7 @@ import {
 } from "./nutritionCloud";
 import {
   dayOfMeal,
+  foodLineTotal,
   nutritionTotals,
   parseNutritionItems,
   formatNutritionReport,
@@ -36,6 +37,18 @@ const meal: Meal = {
 };
 
 describe("nutrition estimates", () => {
+  it("multiplies per-unit input once and preserves totals on older multi-portion entries", () => {
+    const input = { ...meal.items[0], amount: 1.5, fat_g: 0 };
+    const stored = foodLineTotal(input);
+    expect(stored).toMatchObject({ amount: 1.5, kcal: 255, protein_g: 4.5, carb_g: 57, fat_g: 0 });
+    expect(nutritionTotals([{ ...meal, items: [stored] }]).kcal).toBe(255);
+    expect(nutritionTotals([{ ...meal, items: [input] }]).kcal).toBe(170);
+  });
+
+  it("puts meals after midnight Bangkok time into the new day", () => {
+    expect(dayOfMeal({ ...meal, eaten_at: "2026-12-05T16:59:00Z" })).toBe("2026-12-05");
+    expect(dayOfMeal({ ...meal, eaten_at: "2026-12-05T17:00:00Z" })).toBe("2026-12-06");
+  });
   it("excludes unconfirmed meals and preserves zero values", () => {
     expect(nutritionTotals([meal, { ...meal, confirmed: false }])).toEqual({
       kcal: 170,

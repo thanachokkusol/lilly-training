@@ -3,7 +3,6 @@ import {
   Bar,
   CartesianGrid,
   ComposedChart,
-  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,6 +20,7 @@ import {
 import {
   dayOfMeal,
   emptyItem,
+  foodLineTotal,
   formatNutritionReport,
   localMealTime,
   mealTypes,
@@ -38,17 +38,13 @@ import {
   prepareMealPhoto,
 } from "./nutritionImages";
 import { copyText } from "./clipboard";
-import type { Body } from "./types";
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import { addDays, dateLabel, weekOf } from "./core";
 import "./nutrition.css";
 
 export { nutritionReport } from "./nutritionCloud";
 type JournalProps = { userId: string; clientId?: string };
 const today = () => localMealTime().slice(0, 10);
-const bodyOptions = {
-  weight: "น้ำหนัก (kg)",
-  fat: "ไขมันในร่างกาย (%)",
-  smm: "มวลกล้ามเนื้อโครงร่าง (kg)",
-};
 
 function SelectedPhoto({ blob }: { blob: Blob }) {
   const [url, setUrl] = useState("");
@@ -182,8 +178,8 @@ function MealEditor({
       className="nutrition-editor"
       onSubmit={async (event) => {
         event.preventDefault();
-        const values = parseNutritionItems(items);
-        const eaten = new Date(time);
+        const values = parseNutritionItems(items.map(foodLineTotal));
+        const eaten = new Date(time + "+07:00");
         if (!values || !Number.isFinite(eaten.getTime())) {
           setStatus("ตรวจวันที่ เวลา ชื่ออาหาร หน่วย และค่าประมาณก่อนยืนยัน");
           return;
@@ -216,7 +212,7 @@ function MealEditor({
         <legend>บันทึกมื้ออาหาร</legend>
         <div className="nutrition-row">
           <label>
-            วันที่และเวลา
+            วันที่และเวลา (เวลาไทย)
             <input
               type="datetime-local"
               value={time}
@@ -242,7 +238,7 @@ function MealEditor({
         </div>
         {items.map((item, index) => (
           <fieldset key={index}>
-            <legend>รายการที่ {index + 1} · ค่าประมาณ</legend>
+            <legend>รายการที่ {index + 1}</legend>
             <div className="nutrition-row">
               <label>
                 ชื่ออาหาร
@@ -282,7 +278,7 @@ function MealEditor({
               </label>
               {nutrientKeys.map((key) => (
                 <label key={key}>
-                  {nutrients[key]}
+                  {nutrients[key]} / 1 {item.unit.trim() || "หน่วย"}
                   <input
                     type="number"
                     min="0"
@@ -297,6 +293,14 @@ function MealEditor({
                 </label>
               ))}
             </div>
+            {Number.isFinite(item.amount) && item.amount > 0 &&
+              nutrientKeys.every((key) => Number.isFinite(item[key])) && (
+                <p className="nutrition-line-total">
+                  รวม {item.amount} {item.unit} · {nutrientKeys.map((key) =>
+                    `${nutrients[key]} ${roundEstimate(foodLineTotal(item)[key])}`
+                  ).join(" · ")}
+                </p>
+              )}
             {items.length > 1 && (
               <button
                 type="button"
@@ -370,8 +374,8 @@ function MealEditor({
               onChange={(event) => setNote(event.target.value)}
             />
           </label>
-          <button type="submit">ยืนยันและบันทึกมื้อ</button>
         </div>
+        <button type="submit" className="primary nutrition-submit">ยืนยันและบันทึกมื้อ</button>
       </fieldset>
       <p role="status">{busy ? "กำลังดำเนินการ…" : status}</p>
     </form>
@@ -626,7 +630,7 @@ function nutritionFoodIdeas(
       : "ยอดที่บันทึกถึงเป้าที่ตั้งแล้ว";
 }
 
-export function NutritionPage({ userId, clientId, measurements }: JournalProps & { measurements: Body[] }) {
+export function NutritionPage({ userId, clientId }: JournalProps) {
   const [day, setDay] = useState(today);
   const [editing, setEditing] = useState<Meal["meal_type"] | null>(null);
   const [revision, setRevision] = useState(0);
@@ -774,7 +778,7 @@ export function NutritionPage({ userId, clientId, measurements }: JournalProps &
       )}
       <p role="status">{message}</p>
       </section>
-      <ProgressJournal userId={userId} clientId={clientId} measurements={measurements} revision={revision} />
+      <ProgressJournal userId={userId} clientId={clientId} revision={revision} />
       {userId !== "local" && (
         <section className="card nutrition-card" aria-label="เป้าและไอเดียมื้อถัดไป">
         <h3>เป้าและไอเดียมื้อถัดไป</h3>
@@ -794,119 +798,57 @@ export function NutritionPage({ userId, clientId, measurements }: JournalProps &
 function ProgressJournal({
   userId,
   clientId,
-  measurements = [],
   revision,
-}: JournalProps & { measurements?: Body[]; revision: number }) {
-  const [end, setEnd] = useState(today);
-  const start = shiftDay(end, -6);
+}: JournalProps & { revision: number }) {
+  const [start, setStart] = useState(() => weekOf(today()));
+  const end = addDays(start, 6);
   const [metric, setMetric] = useState<(typeof nutrientKeys)[number]>("kcal");
-  const [bodyMetric, setBodyMetric] = useState<keyof typeof bodyOptions | "">(
-    "",
-  );
   const data = useNutritionMeals(userId, clientId, start, end, revision);
+  const confirmed = data?.records.map(({ meal }) => meal).filter((meal) => meal.confirmed) ?? [];
   const chart = Array.from({ length: 7 }, (_, index) => {
-    const day = shiftDay(start, index);
-    const meals =
-      data?.records
-        .map((record) => record.meal)
-        .filter((meal) => meal.confirmed && dayOfMeal(meal) === day) ?? [];
-    const reading = bodyMetric
-      ? measurements
-          .filter(
-            (measurement) =>
-              measurement.date === day && measurement[bodyMetric] !== null,
-          )
-          .sort((a, b) =>
-            (b.measuredAt ?? "").localeCompare(a.measuredAt ?? ""),
-          )[0]?.[bodyMetric]
-      : null;
+    const day = addDays(start, index);
+    const meals = confirmed.filter((meal) => dayOfMeal(meal) === day);
     return {
-      day: day.slice(5),
+      day: day.slice(8) + "/" + day.slice(5, 7),
       estimate: meals.length ? nutritionTotals(meals)[metric] : null,
-      reading: reading ?? null,
     };
   });
-  const hasReadings = chart.some((point) => point.reading !== null);
+  const totals = nutritionTotals(confirmed);
   return (
     <section className="card nutrition-card">
-      <h3>โภชนาการรายสัปดาห์ (ค่าประมาณ)</h3>
-      <div className="nutrition-row">
-        <label>
-          วันสุดท้าย
-          <input
-            type="date"
-            value={end}
-            onChange={(event) => {
-              if (event.target.value) setEnd(event.target.value);
-            }}
-          />
-        </label>
-        <label>
-          ข้อมูล
-          <select
-            value={metric}
-            onChange={(event) => setMetric(event.target.value as typeof metric)}
-          >
-            {nutrientKeys.map((key) => <option key={key} value={key}>{nutrients[key]}</option>)}
-          </select>
-        </label>
-        {measurements.length > 0 && (
-          <label>
-            แสดงผลวัดร่วมกับกราฟ
-            <select
-              value={bodyMetric}
-              onChange={(event) =>
-                setBodyMetric(event.target.value as typeof bodyMetric)
-              }
-            >
-              <option value="">ซ่อนผลวัด</option>
-              {Object.entries(bodyOptions).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+      <h3>โภชนาการรายสัปดาห์</h3>
+      <p>รอบวันอาทิตย์–เสาร์ · เวลาไทย</p>
+      <div className="week-select">
+        <button type="button" className="icon" aria-label="สัปดาห์ก่อน" onClick={() => setStart(addDays(start, -7))}>
+          <ArrowLeft size={18} />
+        </button>
+        <span>{dateLabel(start)} – {dateLabel(end)}</span>
+        <button type="button" className="icon" aria-label="สัปดาห์ถัดไป" onClick={() => setStart(addDays(start, 7))}>
+          <ChevronRight size={18} />
+        </button>
       </div>
-      {chart.some((point) => point.estimate !== null) ? (
-        <ResponsiveContainer width="100%" height={215}>
-          <ComposedChart data={chart} accessibilityLayer>
-            <CartesianGrid strokeDasharray="4 4" />
-            <XAxis dataKey="day" />
-            <YAxis yAxisId="food" />
-            {hasReadings && (
-              <YAxis
-                yAxisId="body"
-                orientation="right"
-                domain={["auto", "auto"]}
-              />
-            )}
-            <Tooltip />
-            <Bar
-              yAxisId="food"
-              dataKey="estimate"
-              name={nutrients[metric] + " โดยประมาณ"}
-              fill="var(--accent, #2c9078)"
-            />
-            {hasReadings && bodyMetric && (
-              <Line
-                yAxisId="body"
-                dataKey="reading"
-                name={bodyOptions[bodyMetric]}
-                stroke="#e08a3c"
-                dot={{ r: 5 }}
-                connectNulls={false}
-              />
-            )}
-          </ComposedChart>
-        </ResponsiveContainer>
+      <div className="nutrition-metrics" aria-label="สารอาหารในกราฟ">
+        {nutrientKeys.map((key) => (
+          <button key={key} type="button" aria-pressed={metric === key} onClick={() => setMetric(key)}>
+            {nutrients[key]}
+          </button>
+        ))}
+      </div>
+      {confirmed.length ? (
+        <>
+          <p>รวมสัปดาห์นี้ {totals[metric]} {metric === "kcal" ? "kcal" : "g"} · {confirmed.length} มื้อที่บันทึก</p>
+          <ResponsiveContainer width="100%" height={215}>
+            <ComposedChart data={chart} accessibilityLayer>
+              <CartesianGrid strokeDasharray="4 4" />
+              <XAxis dataKey="day" />
+              <YAxis />
+              <Tooltip />
+              <Bar dataKey="estimate" name={nutrients[metric] + " โดยประมาณ"} fill="var(--accent, #2c9078)" />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </>
       ) : (
-        data && (
-          <p>
-            {data.cloudFailed ? "ยังเชื่อมข้อมูลออนไลน์ไม่ได้" : "ยังไม่มีมื้อที่ยืนยันในสัปดาห์นี้"}
-          </p>
-        )
+        <p>{!data ? "กำลังโหลด…" : data.cloudFailed ? "ยังเชื่อมข้อมูลออนไลน์ไม่ได้" : "ยังไม่มีมื้อที่บันทึกในรอบนี้"}</p>
       )}
     </section>
   );

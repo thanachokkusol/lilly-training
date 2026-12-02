@@ -119,8 +119,8 @@ export async function loadNutritionMeals(
     }
     try {
       const records: MealRecord[] = [];
-      const start = new Date(firstDay + "T00:00").toISOString();
-      const end = new Date(shiftDay(lastDay, 1) + "T00:00").toISOString();
+      const start = new Date(firstDay + "T00:00+07:00").toISOString();
+      const end = new Date(shiftDay(lastDay, 1) + "T00:00+07:00").toISOString();
       const pageSize = 250;
       for (let offset = 0; ; offset += pageSize) {
         const { data, error } = await client

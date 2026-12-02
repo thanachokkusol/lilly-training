@@ -106,3 +106,31 @@
 .nutrition-sharing input[type="checkbox"] {
   width: auto;
 }
+.nutrition-submit {
+  width: 100%;
+  margin-top: 0.85rem;
+}
+
+.nutrition-card .nutrition-line-total {
+  margin: 0.65rem 0;
+  color: #254835;
+  font-weight: 600;
+}
+
+.nutrition-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.nutrition-metrics button {
+  padding: 0.45rem;
+  border: 1px solid #d3dfca;
+  border-radius: 0.55rem;
+  color: #254835;
+}
+
+.nutrition-metrics button[aria-pressed="true"] {
+  background: #254835;
+  color: #fff;
+}

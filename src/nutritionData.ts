@@ -47,6 +47,17 @@ export const emptyItem = (): FoodItem => ({
 });
 export const roundEstimate = (value: number) => Math.round(value * 10) / 10;
 
+// Stored nutrient values are line totals, including records from older app versions.
+export function foodLineTotal(item: FoodItem): FoodItem {
+  return {
+    ...item,
+    kcal: item.kcal * item.amount,
+    protein_g: item.protein_g * item.amount,
+    carb_g: item.carb_g * item.amount,
+    fat_g: item.fat_g * item.amount,
+  };
+}
+
 export function parseNutritionItems(value: unknown): FoodItem[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 20)
     return null;
@@ -85,18 +96,16 @@ export function nutritionTotals(meals: Meal[]): Nutrients {
 }
 
 export function localMealTime(value = new Date()) {
-  return new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
+  return new Date(value.getTime() + 7 * 60 * 60_000).toISOString().slice(0, 16);
 }
 
 export const dayOfMeal = (meal: Meal) =>
   localMealTime(new Date(meal.eaten_at)).slice(0, 10);
 
 export function shiftDay(day: string, amount: number) {
-  const date = new Date(day + "T12:00");
-  date.setDate(date.getDate() + amount);
-  return localMealTime(date).slice(0, 10);
+  const date = new Date(day + "T12:00:00Z");
+  date.setUTCDate(date.getUTCDate() + amount);
+  return date.toISOString().slice(0, 10);
 }
 
 export function formatNutritionReport(day: string, meals: Meal[]) {

@@ -889,8 +889,7 @@ export default function App() {
                 <Progress />
               </Suspense>
             ) : page === "nutrition" ? (
-              nutritionUser ? <NutritionPage key={`${nutritionUser}:${viewing?.id ?? ""}`} userId={nutritionUser} clientId={viewing?.id}
-                measurements={(viewing ? clientRecords : entries).filter((entry) => entry.kind === "body" && !entry.deleted).map((entry) => entry.data as Body)} />
+              nutritionUser ? <NutritionPage key={`${nutritionUser}:${viewing?.id ?? ""}`} userId={nutritionUser} clientId={viewing?.id} />
                 : <Empty text="บัญชีนี้ไม่มีสิทธิ์เปิดหน้า Nutrition" />
             ) : page === "history" ? (
               <HistoryPage />
