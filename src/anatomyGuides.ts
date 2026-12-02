@@ -6,6 +6,86 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "207DC636": {
+    file: "frog-jumps.jpg",
+    description: "ย่อลงกว้างให้นิ้วแตะพื้น แล้วดีดตัวขึ้นโดยให้แขนชี้ลงระหว่างขา",
+  },
+  "A01BE509": {
+    file: "elbow-to-knee.jpg",
+    description: "นอนหงายไขว่ข้อเท้าเหนือเข่า ยกสะบักและหมุนศอกฝั่งตรงข้ามเข้าหาเข่าที่ยก",
+  },
+  "B9380898": {
+    file: "dead-hang.jpg",
+    description: "คว่ำมือจับบาร์เหนือศีรษะ โหนแขนตรงโดยให้เท้าพ้นพื้นและตัวนิ่ง",
+  },
+  "7DA843A3": {
+    file: "downward-dog.jpg",
+    description: "กดมือและเท้าลงพื้น ดันสะโพกขึ้นเป็นตัว V คว่ำ โดยให้หลังยาว",
+  },
+  "F21D5693": {
+    file: "chest-supported-dumbbell-y-raise.jpg",
+    description: "นอนคว่ำพิงอกบนม้าเอียง ยกดัมเบลข้างละข้างเฉียงไปด้านหน้าเป็นรูปตัว Y",
+  },
+  "D928C232": {
+    file: "weighted-crunch.jpg",
+    description: "ถือแผ่นน้ำหนักแนบอก ยกสะบักขึ้นเล็กน้อยโดยให้หลังล่างแนบพื้น",
+  },
+  "F1E57334": {
+    file: "dumbbell-row.jpg",
+    description: "ค้ำมือและเข่าข้างเดียวบนม้านั่ง ดึงดัมเบลอีกข้างเข้าหาสะโพกโดยไม่หมุนตัว",
+  },
+  "BB792A36": {
+    file: "burpee.jpg",
+    description: "จากตำแหน่งวิดพื้นต่ำ ดึงเท้ากลับใต้ตัว แล้วกระโดดเหยียดแขนขึ้น",
+  },
+  "10D76E8F": {
+    file: "clap-push-ups.jpg",
+    description: "ลดอกลงใกล้พื้นแล้วดันให้มือพ้นพื้นและตบมือใต้ลำตัว",
+  },
+  "5BFF35BA": {
+    file: "assisted-pistol-squat.jpg",
+    description: "จับหลักช่วยทรงตัว ย่อขาข้างที่ลงน้ำหนักโดยเหยียดอีกขาไปข้างหน้า",
+  },
+  "D39EC9EB": {
+    file: "dumbbell-curtsy-lunge.jpg",
+    description: "ถือดัมเบลข้างตัว ก้าวเท้าข้างหนึ่งไขว้ไปด้านหลัง แล้วลดเข่าหลัง",
+  },
+  "914F3A96": {
+    file: "chest-supported-incline-dumbbell-row.jpg",
+    description: "นอนคว่ำแนบอกบนม้าเอียง ปล่อยดัมเบลลง แล้วดึงศอกถอยชิดลำตัว",
+  },
+  "B582299E": {
+    file: "chest-supported-dumbbell-reverse-fly.jpg",
+    description: "นอนคว่ำแนบอกบนม้าเอียง ยกแขนกางออกด้านข้างโดยงอศอกเล็กน้อย เน้นไหล่หลัง",
+  },
+  "A57D38D5": {
+    file: "floor-triceps-dip.jpg",
+    description: "ค้ำมือด้านหลังบนพื้น เท้าวางราบ งอศอกลดสะโพกแล้วดันขึ้น เน้นหลังแขน",
+  },
+  "B3B1D947": {
+    file: "bear-crawl.jpg",
+    description: "ค้ำมือและปลายเท้า ลอยเข่าเหนือพื้น แล้วคลานโดยสลับมือกับเท้าคนละข้าง",
+  },
+  "F6948F17": {
+    file: "dumbbell-frog-pumps.jpg",
+    description: "นอนหงายประกบฝ่าเท้า วางดัมเบลบนร่องสะโพก แล้วดันสะโพกขึ้น เน้นก้น",
+  },
+  "32C4D4A2": {
+    file: "cross-body-hammer-curl.jpg",
+    description: "ถือดัมเบลแนวตั้งชิดต้นขา แล้วงอศอกยกมือเฉียงเข้าหาหน้าอกฝั่งตรงข้าม",
+  },
+  "6575F52D": {
+    file: "diamond-push-up.jpg",
+    description: "ค้ำพื้นให้ปลายนิ้วชิดเป็นรูปเพชรใต้อก งอศอกลดตัวก่อนดันขึ้น เน้นหลังแขน",
+  },
+  "F72FA239": {
+    file: "dumbbell-squeeze-press.jpg",
+    description: "นอนบนม้านั่ง บีบดัมเบลสองลูกให้ชิดกันขณะดันขึ้นจากหน้าอก",
+  },
+  "5F4E6DD3": {
+    file: "dumbbell-deadlift.jpg",
+    description: "พับสะโพกจับดัมเบลข้างเท้าทั้งสองข้าง แล้วเหยียดสะโพกและเข่าขึ้นยืน เน้นก้นและหลังขา",
+  },
   "BC3492DA": {
     file: "iso-lateral-high-row.jpg",
     description: "นั่งแนบแผ่นรองอก เหยียดแขนขึ้นไปข้างหน้า แล้วดึงด้ามอิสระลงเฉียงเข้าหาลำตัว เน้นกล้ามปีก",
