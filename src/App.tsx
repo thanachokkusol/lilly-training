@@ -5514,6 +5514,10 @@ function FocusGallery({ machineId }: { machineId: string }) {
   const [shown, setShown] = useState<string | undefined>();
   const machine = entries.find((e) => e.id === machineId && e.kind === "machine");
   const items = exerciseGallery(entries, machineId);
+  const preferred = machine && machinePhotoIds(entries, machineId, machine.data).main;
+  const primary = (machine && machineAnatomy(machine.data).mode === "primary"
+    ? items.find((item) => item.key.startsWith("anatomy:"))
+    : items.find((item) => item.photoId && item.photoId === preferred))?.key;
   const add = (file?: File) => {
     if (!file || !machine) return;
     void run(async () => {
@@ -5526,7 +5530,7 @@ function FocusGallery({ machineId }: { machineId: string }) {
   };
   return (
     <div className="focus-gallery">
-      <Gallery items={items} shown={shown} show={setShown} alt={machine?.data.name ?? "เครื่อง"} />
+      <Gallery items={items} shown={shown ?? primary} show={setShown} alt={machine?.data.name ?? "เครื่อง"} />
       {machine && !readOnly && (
         <div className="photo-add-row">
           <label className="secondary">

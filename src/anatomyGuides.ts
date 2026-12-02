@@ -6,6 +6,86 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "D8460FA6": {
+    file: "dumbbell-reverse-wrist-curl.jpg",
+    description: "วางปลายแขนบนต้นขา คว่ำมือ แล้วกระดกหลังมือขึ้นโดยปลายแขนยังแนบ",
+  },
+  "C01F58D1": {
+    file: "seated-incline-dumbbell-hammer-curl.jpg",
+    description: "นั่งพิงม้าเอียง งอศอกยกดัมเบลโดยให้ฝ่ามือหันเข้าหากันตลอด",
+  },
+  "942BAD12": {
+    file: "dumbbell-pinwheel-curl.jpg",
+    description: "เริ่มถือดัมเบลหน้าต้นขา แล้วยกมือแนวค้อนเฉียงเข้ากลางอกทีละข้าง",
+  },
+  "8BAB2735": {
+    file: "seated-incline-dumbbell-curl.jpg",
+    description: "นั่งพิงม้าเอียง งอศอกยกดัมเบลพร้อมหมุนฝ่ามือขึ้น",
+  },
+  "E5988A0A": {
+    file: "dumbbell-rear-delt-reverse-fly.jpg",
+    description: "พับสะโพกและกางดัมเบลออกด้านข้าง โดยคงศอกงอเล็กน้อย เน้นไหล่หลัง",
+  },
+  "6433CD93": {
+    file: "kettlebell-shoulder-press.jpg",
+    description: "ยืนถือเคตเทิลเบลหน้าไหล่ข้างเดียว ดันขึ้นเหนือไหล่โดยไม่แอ่นหลัง",
+  },
+  "10313AFD": {
+    file: "kettlebell-thruster.jpg",
+    description: "ย่อสควอทให้เคตเทิลเบลอยู่หน้าไหล่ แล้วใช้แรงส่งจากการยืนดันลูกขึ้นเหนือศีรษะ",
+  },
+  "8293E554": {
+    file: "dumbbell-front-raise.jpg",
+    description: "ยืนถือดัมเบลหน้าต้นขา ยกแขนไปด้านหน้าถึงระดับไหล่โดยไม่เหวี่ยง",
+  },
+  "DA5430FC": {
+    file: "dumbbell-hip-thrust.jpg",
+    description: "พาดหลังส่วนบนที่ขอบม้า ประคองดัมเบลบนสะโพกแล้วดันสะโพกขึ้น",
+  },
+  "A351AED7": {
+    file: "dumbbell-decline-chest-fly.jpg",
+    description: "เกี่ยวเท้ากับลูกกลิ้งของม้าลาดลง กางแขนออกทั้งสองข้างโดยคงศอกงอเล็กน้อย",
+  },
+  "4C6721B9": {
+    file: "overhead-dumbbell-lunge.jpg",
+    description: "ค้างดัมเบลเหนือไหล่ทั้งสองข้าง ก้าวขาหน้าแล้วลดเข่าหลังลง",
+  },
+  "3D0C7C75": {
+    file: "dumbbell-goblet-squat.jpg",
+    description: "ถือดัมเบลแนวตั้งชิดอก ย่อตัวโดยให้เข่าและปลายเท้าชี้ทางเดียวกัน",
+  },
+  "9930DF71": {
+    file: "seated-overhead-dumbbell-press.jpg",
+    description: "นั่งพิงเบาะ ดันดัมเบลสองข้างจากระดับไหล่ขึ้นเหนือศีรษะ",
+  },
+  "9372FFAA": {
+    file: "seated-dumbbell-lateral-raise.jpg",
+    description: "นั่งบนม้า ยกดัมเบลออกด้านข้างถึงระดับไหล่โดยงอศอกเล็กน้อย",
+  },
+  "89304423": {
+    file: "kettlebell-snatch.jpg",
+    description: "จากท่าพับสะโพก ดึงเคตเทิลเบลมือเดียวขึ้นชิดตัวและรับเหนือไหล่ด้วยแขนเหยียด",
+  },
+  "5F8903BF": {
+    file: "kettlebell-turkish-get-up.jpg",
+    description: "คงเคตเทิลเบลเหนือไหล่ข้างเดิมจากนอนหงาย ยันศอก ตั้งเข่าข้างหนึ่ง และยืน",
+  },
+  "05487216": {
+    file: "kettlebell-gorilla-row.jpg",
+    description: "กางเท้าคร่อมเคตเทิลเบลสองลูก ค้ำลูกหนึ่งกับพื้น แล้วดึงอีกลูกขึ้นด้วยศอก",
+  },
+  "F99C211D": {
+    file: "kettlebell-clean.jpg",
+    description: "เหวี่ยงเคตเทิลเบลมือเดียวจากล่างแล้วรับที่หน้าไหล่ โดยแนบศอกข้างลำตัว",
+  },
+  "4E239ED8": {
+    file: "kettlebell-curl.jpg",
+    description: "ยืนถือเคตเทิลเบลข้างละลูก งอศอกยกขึ้นโดยไม่เหวี่ยงลำตัว",
+  },
+  "5E10D0E6": {
+    file: "kettlebell-sumo-squat.jpg",
+    description: "ตั้งเท้ากว้างและถือเคตเทิลเบลห้อยระหว่างขา ย่อลงโดยเข่าชี้ตามปลายเท้า",
+  },
   "207DC636": {
     file: "frog-jumps.jpg",
     description: "ย่อลงกว้างให้นิ้วแตะพื้น แล้วดีดตัวขึ้นโดยให้แขนชี้ลงระหว่างขา",
