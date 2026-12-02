@@ -6,6 +6,86 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "90427D4A": {
+    file: "dumbbell-spider-curl.jpg",
+    description: "แนบอกกับม้าเอียง ปล่อยแขนห้อยแล้วงอศอกยกดัมเบลขึ้นโดยไม่ขยับต้นแขน",
+  },
+  "DCFF3E9F": {
+    file: "dumbbell-squat.jpg",
+    description: "ถือดัมเบลข้างตัว ย่อลงโดยให้เข่าชี้ตามปลายเท้าแล้วดันกลับ",
+  },
+  "A733CC5B": {
+    file: "dumbbell-walking-lunge.jpg",
+    description: "ถือดัมเบลสองข้าง ก้าวย่อขาหน้าแล้วลุกก้าวต่อไป",
+  },
+  "72297E8C": {
+    file: "dumbbell-waiter-curl.jpg",
+    description: "ประคองหัวดัมเบลแนวตั้งด้วยสองฝ่ามือ แล้วงอศอกยกขึ้นด้านหน้า",
+  },
+  "123EE239": {
+    file: "dumbbell-zottman-curl.jpg",
+    description: "งอศอกยกดัมเบลด้วยมือหงาย แล้วคว่ำฝ่ามือที่จุดบนก่อนลดลง",
+  },
+  "20C1A3CB": {
+    file: "dumbbell-split-squat.jpg",
+    description: "แยกเท้าหน้าหลังค้างไว้ ถือดัมเบลข้างตัวแล้วลดเข่าหลังลง",
+  },
+  "08590920": {
+    file: "hanging-knee-raise.jpg",
+    description: "โหนบาร์แขนตรง งอเข่ายกขึ้นพร้อมม้วนสะโพกเล็กน้อย",
+  },
+  "92B8C7E1": {
+    file: "bodyweight-hip-thrust.jpg",
+    description: "พาดหลังบนขอบม้านั่งแล้วกดเท้าดันสะโพกขึ้นโดยใช้น้ำหนักตัว",
+  },
+  "70D4EBBF": {
+    file: "bodyweight-jump-squat.jpg",
+    description: "ย่อสควอทแล้วดีดตัวกระโดดขึ้นพร้อมเหวี่ยงแขน ก่อนลงอย่างนุ่มนวล",
+  },
+  "32B0B590": {
+    file: "jackknife-sit-up.jpg",
+    description: "นอนหงาย ยกตัวพร้อมงอเข่าเข้าหาอกและเอื้อมแขนไปด้านหน้า",
+  },
+  "4288G454": {
+    file: "kettlebell-halo.jpg",
+    description: "ยืนตรง จับหูเคตเทิลเบลสองมือแล้วหมุนอ้อมศีรษะโดยลำตัวนิ่ง",
+  },
+  "55BA475A": {
+    file: "kettlebell-around-the-world.jpg",
+    description: "ยืนตรง ส่งเคตเทิลเบลสลับมือรอบสะโพกทั้งด้านหน้าและด้านหลัง",
+  },
+  "39C99849": {
+    file: "incline-push-up.jpg",
+    description: "ค้ำมือบนม้าที่มั่นคง ถือแนวลำตัวตรง แล้วลดอกเข้าหาม้าก่อนดันขึ้น",
+  },
+  "991833C2": {
+    file: "jumping-jack.jpg",
+    description: "เริ่มเท้าชิดแขนข้างตัว กระโดดแยกเท้าพร้อมยกแขนขึ้นแล้วกลับ",
+  },
+  "5CC07A1F": {
+    file: "jumping-lunge.jpg",
+    description: "ดีดตัวจากท่าลันจ์ สลับขากลางอากาศ และงอเข่ารับเมื่อลง",
+  },
+  "B31EB524": {
+    file: "wide-elbow-dumbbell-triceps-press.jpg",
+    description: "นอนราบ กางศอกขณะลดดัมเบลเข้ากลางอก แล้วเหยียดขึ้น",
+  },
+  "99C1F2AD": {
+    file: "cable-bench-press.jpg",
+    description: "นอนหงายระหว่างรอกต่ำ กดมือจับสองข้างจากข้างอกขึ้นเหนืออก",
+  },
+  "ADA8623C": {
+    file: "cable-bicep-curl.jpg",
+    description: "ยืนหงายมือจับบาร์สั้นจากรอกล่าง งอศอกดึงบาร์ขึ้นโดยศอกชิดตัว",
+  },
+  "651F844C": {
+    file: "cable-fly-crossovers.jpg",
+    description: "กางแขนจับรอกสองข้างที่สูงกว่าไหล่ แล้วโอบมือเข้าหากันหน้าท้องบน",
+  },
+  "36E8F14E": {
+    file: "cable-hammer-curl.jpg",
+    description: "จับปลายเชือกรอกล่างในแนวค้อน งอศอกดึงขึ้นโดยข้อมือตรง",
+  },
   "90B04F96": {
     file: "wall-handstand-push-up.jpg",
     description: "ตั้งท่ากลับหัวให้ส้นพิงผนัง งอศอกลดศีรษะใกล้พื้นแล้วดันกลับ",
