@@ -34,9 +34,7 @@ import {
   type Meal,
 } from "./nutritionData";
 import {
-  imageDataUrl,
   nutritionCollage,
-  nutritionPhotoTime,
   prepareMealPhoto,
 } from "./nutritionImages";
 import { copyText } from "./clipboard";
@@ -44,7 +42,6 @@ import type { Body } from "./types";
 import "./nutrition.css";
 
 export { nutritionReport } from "./nutritionCloud";
-type Props = { userId?: string | null; clientId?: string | null };
 type JournalProps = { userId: string; clientId?: string };
 const today = () => localMealTime().slice(0, 10);
 const bodyOptions = {
@@ -140,23 +137,20 @@ function useNutritionMeals(
 function MealEditor({
   userId,
   day,
+  initialType,
   onSave,
 }: {
   userId: string;
   day: string;
+  initialType: Meal["meal_type"];
   onSave: (day: string) => void;
 }) {
   const [items, setItems] = useState<FoodItem[]>([emptyItem()]);
   const [time, setTime] = useState(day + "T" + localMealTime().slice(11));
-  const [type, setType] = useState<Meal["meal_type"]>("breakfast");
+  const [type, setType] = useState(initialType);
   const [photos, setPhotos] = useState<Blob[]>([]);
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
-  const [source, setSource] = useState<Meal["source"]>("manual");
-  const [beforeAnalysis, setBeforeAnalysis] = useState<{
-    items: FoodItem[];
-    source: Meal["source"];
-  }>();
   const [busy, setBusy] = useState(false);
   const onPhoto = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -165,46 +159,9 @@ function MealEditor({
     try {
       const chosen = [...files].slice(0, 4 - photos.length);
       const encoded = await Promise.all(chosen.map(prepareMealPhoto));
-      if (!photos.length && chosen[0])
-        setTime(await nutritionPhotoTime(chosen[0]));
       setPhotos([...photos, ...encoded]);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "เปิดรูปไม่สำเร็จ");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const analyze = async () => {
-    setBusy(true);
-    setStatus("");
-    try {
-      const client = await nutritionClient(userId);
-      if (!client) throw Error("การวิเคราะห์รูปต้องใช้บัญชีออนไลน์");
-      const { data, error } = await client.functions.invoke(
-        "nutrition-estimate",
-        {
-          body: { images: await Promise.all(photos.map(imageDataUrl)) },
-        },
-      );
-      if (error) {
-        const detail = await error.context?.json?.().catch(() => null);
-        if (detail?.error === "daily_limit")
-          throw Error("ใช้โควตาวิเคราะห์รูปครบแล้ววันนี้");
-        if (
-          detail?.error === "analysis_disabled" ||
-          error.context?.status === 404
-        )
-          throw Error("ยังไม่เปิดบริการวิเคราะห์รูป กรุณากรอกอาหารเอง");
-        throw Error("วิเคราะห์รูปไม่สำเร็จ กรุณากรอกอาหารเอง");
-      }
-      const result = parseNutritionItems(data?.items);
-      if (!result) throw Error("รูปนี้ยังไม่มีรายการที่อ่านได้ กรุณากรอกเอง");
-      setBeforeAnalysis({ items, source });
-      setItems(result);
-      setSource("ai");
-      setStatus("ตรวจรายการและแก้ค่าประมาณก่อนกดยืนยัน");
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "วิเคราะห์รูปไม่สำเร็จ");
     } finally {
       setBusy(false);
     }
@@ -242,7 +199,7 @@ function MealEditor({
               meal_type: type,
               photos: photos.map((_, index) => `${userId}/${id}/${index}.jpg`),
               items: values,
-              source,
+              source: "manual",
               confirmed: true,
               note: note.trim(),
             },
@@ -257,67 +214,6 @@ function MealEditor({
     >
       <fieldset disabled={busy}>
         <legend>บันทึกมื้ออาหาร</legend>
-        <div className="nutrition-row">
-          <label>
-            ถ่ายรูป
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              disabled={photos.length >= 4}
-              onChange={(event) => {
-                void onPhoto(event.target.files);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <label>
-            เลือกรูป
-            <input
-              type="file"
-              multiple
-              accept="image/*"
-              disabled={photos.length >= 4}
-              onChange={(event) => {
-                void onPhoto(event.target.files);
-                event.target.value = "";
-              }}
-            />
-          </label>
-        </div>
-        {photos.length > 0 && (
-          <>
-            <div className="nutrition-photos">
-              {photos.map((blob, index) => (
-                <SelectedPhoto key={index} blob={blob} />
-              ))}
-            </div>
-            <div className="nutrition-row">
-              <span>รูปแนบ {photos.length} รูป</span>
-              <button type="button" onClick={() => setPhotos([])}>
-                เอารูปที่เลือกออก
-              </button>
-              {userId !== "local" && (
-                <button type="button" onClick={() => void analyze()}>
-                  ส่งรูปให้ AI ประมาณค่า
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {beforeAnalysis && (
-          <button
-            type="button"
-            onClick={() => {
-              setItems(beforeAnalysis.items);
-              setSource(beforeAnalysis.source);
-              setBeforeAnalysis(undefined);
-              setStatus("กู้คืนรายการก่อนวิเคราะห์แล้ว");
-            }}
-          >
-            ใช้รายการก่อนวิเคราะห์
-          </button>
-        )}
         <div className="nutrition-row">
           <label>
             วันที่และเวลา
@@ -413,6 +309,51 @@ function MealEditor({
             )}
           </fieldset>
         ))}
+        <details className="nutrition-attachments"><summary>แนบรูปอาหาร</summary>
+        <div className="nutrition-row">
+          <label>
+            ถ่ายรูป
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              disabled={photos.length >= 4}
+              onChange={(event) => {
+                void onPhoto(event.target.files);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          <label>
+            เลือกรูป
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              disabled={photos.length >= 4}
+              onChange={(event) => {
+                void onPhoto(event.target.files);
+                event.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+        {photos.length > 0 && (
+          <>
+            <div className="nutrition-photos">
+              {photos.map((blob, index) => (
+                <SelectedPhoto key={index} blob={blob} />
+              ))}
+            </div>
+            <div className="nutrition-row">
+              <span>รูปแนบ {photos.length} รูป</span>
+              <button type="button" onClick={() => setPhotos([])}>
+                เอารูปที่เลือกออก
+              </button>
+            </div>
+          </>
+        )}
+        </details>
         <div className="nutrition-row">
           <button
             type="button"
@@ -594,6 +535,9 @@ function NutritionSettings({
           ) : (
             <p>ยังไม่ได้ตั้งเป้ารายวัน</p>
           )}
+          {!clientId && totals && active && (
+            <p>{nutritionFoodIdeas(totals, active)}</p>
+          )}
           <details>
             <summary>ตั้งเป้าตั้งแต่วันที่เลือก</summary>
             <form
@@ -662,9 +606,29 @@ function NutritionSettings({
   );
 }
 
-function TodayJournal({ userId, clientId }: JournalProps) {
+function nutritionFoodIdeas(
+  totals: ReturnType<typeof nutritionTotals>,
+  target: NutritionTarget,
+) {
+  const gap = (key: (typeof nutrientKeys)[number]) =>
+    target[key] == null ? 0 : Number(target[key]) - totals[key];
+  if (target.kcal != null && gap("kcal") <= 0)
+    return "พลังงานตามบันทึกถึงเป้ารายวันแล้ว ใช้ยอดจริงประกอบการเลือกมื้อถัดไป";
+  const ideas = [
+    gap("protein_g") > 0 && "โปรตีน · ไข่ ปลา หรือเต้าหู้",
+    gap("carb_g") > 0 && "คาร์บ · ข้าว มัน หรือผลไม้",
+    gap("fat_g") > 0 && "ไขมัน · ถั่วหรืออะโวคาโด",
+  ].filter(Boolean);
+  return ideas.length
+    ? `ไอเดียเติมมื้อถัดไปตามเป้าที่ตั้ง · ${ideas.join(" / ")}`
+    : gap("kcal") > 0
+      ? "ถ้ายังมีมื้อที่ไม่ได้บันทึก ให้เติมรายการก่อนดูว่าพลังงานเหลือจากเป้าเท่าไร"
+      : "ยอดที่บันทึกถึงเป้าที่ตั้งแล้ว";
+}
+
+export function NutritionPage({ userId, clientId, measurements }: JournalProps & { measurements: Body[] }) {
   const [day, setDay] = useState(today);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<Meal["meal_type"] | null>(null);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
   const data = useNutritionMeals(userId, clientId, day, day, revision);
@@ -701,9 +665,11 @@ function TodayJournal({ userId, clientId }: JournalProps) {
     }
   }
   return (
-    <section className="card nutrition-card" aria-label="อาหารวันนี้">
+    <div className="nutrition-page">
+      <header className="page-head"><h1>Nutrition</h1></header>
+      <section className="card nutrition-card" aria-label="บันทึกมื้ออาหาร">
       <div className="nutrition-row">
-        <h3>อาหารวันนี้</h3>
+        <h3>มื้ออาหาร</h3>
         <label>
           วันที่
           <input
@@ -713,25 +679,33 @@ function TodayJournal({ userId, clientId }: JournalProps) {
               if (event.target.value) {
                 setDay(event.target.value);
                 setMessage("");
-                setEditing(false);
+                setEditing(null);
               }
             }}
           />
         </label>
-        {!clientId && (
-          <button type="button" onClick={() => setEditing(!editing)}>
-            {editing ? "ปิดแบบบันทึก" : "ถ่ายรูปหรือบันทึกมื้อ"}
-          </button>
-        )}
       </div>
+      {!clientId && (
+        <div className="nutrition-meals" aria-label="เลือกมื้อที่จะบันทึก">
+          {(Object.keys(mealTypes) as Meal["meal_type"][]).map((type) => {
+            const count = meals.filter((meal) => meal.meal_type === type).length;
+            return <button type="button" key={type} aria-pressed={editing === type}
+              onClick={() => setEditing(editing === type ? null : type)}>
+              <strong>{mealTypes[type]}</strong>
+              <span>{count ? `${count} บันทึก · เพิ่ม` : "+ บันทึก"}</span>
+            </button>;
+          })}
+        </div>
+      )}
       {editing && (
         <MealEditor
-          key={day}
+          key={`${day}:${editing}`}
           userId={userId}
           day={day}
+          initialType={editing}
           onSave={(newDay) => {
             setDay(newDay);
-            setEditing(false);
+            setEditing(null);
             setRevision((value) => value + 1);
             setMessage("บันทึกมื้อบนเครื่องแล้ว");
           }}
@@ -799,7 +773,11 @@ function TodayJournal({ userId, clientId }: JournalProps) {
         <p>ยังไม่มีมื้อที่ยืนยันในวันที่เลือก</p>
       )}
       <p role="status">{message}</p>
+      </section>
+      <ProgressJournal userId={userId} clientId={clientId} measurements={measurements} revision={revision} />
       {userId !== "local" && (
+        <section className="card nutrition-card" aria-label="เป้าและไอเดียมื้อถัดไป">
+        <h3>เป้าและไอเดียมื้อถัดไป</h3>
         <NutritionSettings
           key={day}
           userId={userId}
@@ -807,33 +785,25 @@ function TodayJournal({ userId, clientId }: JournalProps) {
           day={day}
           totals={meals.length ? totals : undefined}
         />
+        </section>
       )}
-    </section>
+    </div>
   );
-}
-
-export function NutritionToday({ userId, clientId }: Props) {
-  return userId ? (
-    <TodayJournal
-      key={`${userId}:${clientId}`}
-      userId={userId}
-      clientId={clientId ?? undefined}
-    />
-  ) : null;
 }
 
 function ProgressJournal({
   userId,
   clientId,
   measurements = [],
-}: JournalProps & { measurements?: Body[] }) {
+  revision,
+}: JournalProps & { measurements?: Body[]; revision: number }) {
   const [end, setEnd] = useState(today);
   const start = shiftDay(end, -6);
-  const [metric, setMetric] = useState<"kcal" | "protein_g">("kcal");
+  const [metric, setMetric] = useState<(typeof nutrientKeys)[number]>("kcal");
   const [bodyMetric, setBodyMetric] = useState<keyof typeof bodyOptions | "">(
     "",
   );
-  const data = useNutritionMeals(userId, clientId, start, end);
+  const data = useNutritionMeals(userId, clientId, start, end, revision);
   const chart = Array.from({ length: 7 }, (_, index) => {
     const day = shiftDay(start, index);
     const meals =
@@ -877,8 +847,7 @@ function ProgressJournal({
             value={metric}
             onChange={(event) => setMetric(event.target.value as typeof metric)}
           >
-            <option value="kcal">{nutrients.kcal}</option>
-            <option value="protein_g">{nutrients.protein_g}</option>
+            {nutrientKeys.map((key) => <option key={key} value={key}>{nutrients[key]}</option>)}
           </select>
         </label>
         {measurements.length > 0 && (
@@ -941,19 +910,4 @@ function ProgressJournal({
       )}
     </section>
   );
-}
-
-export function NutritionProgress({
-  userId,
-  clientId,
-  measurements,
-}: Props & { measurements?: Body[] }) {
-  return userId ? (
-    <ProgressJournal
-      key={`${userId}:${clientId}`}
-      userId={userId}
-      clientId={clientId ?? undefined}
-      measurements={measurements}
-    />
-  ) : null;
 }

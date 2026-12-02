@@ -37,6 +37,7 @@ import {
   Scale,
   RefreshCw,
   MoreHorizontal,
+  Utensils,
 } from "lucide-react";
 
 import type {
@@ -144,7 +145,7 @@ import { recoverFormDraft } from "./formDraft";
 import { exerciseDemoLink, exerciseGuide, exerciseGuideFrames, homeCoachRoutine, homeLegsRoutine, homeGym, homeMoves, isObsoleteHomeRoutine } from "./homeTraining";
 import { inBodyNumbers, inBodySegments, reportUrl, segmentFields } from "./bodyDetails";
 import { assistedHistoryChanges } from "./assistedHistory";
-import { NutritionToday, NutritionProgress, nutritionReport } from "./Nutrition";
+import { NutritionPage, nutritionReport } from "./Nutrition";
 import { cardioMix } from "./cardioMix";
 import Stretch, { type StretchResult } from "./Stretch";
 import { planText } from "./stretchPlan";
@@ -487,7 +488,7 @@ function useNavigate() {
     try {
       const saved = JSON.parse(localStorage.getItem("lilly-last-page") ?? "null");
       if (saved && typeof saved.page === "string" &&
-          /^(today|machines|cardio(?:#report)?|progress|history|settings)$/.test(saved.page) &&
+          /^(today|machines|cardio(?:#report)?|nutrition|progress|history|settings)$/.test(saved.page) &&
           Date.now() - saved.at < 12 * 60 * 60 * 1000) return saved.page;
     } catch { /* An unavailable route cache should never prevent startup. */ }
     return "today";
@@ -757,16 +758,17 @@ export default function App() {
       notify(e instanceof Error ? e.message : String(e));
     }
   };
-  const tabs = [
+  const nutritionUser = sandbox ? "local" :
+    profile?.role === "owner" || profile?.role === "trainer" ? authUser : null;
+  const tabs = ([
     ["today", "Today", LayoutDashboard],
     ["machines", "Strength", Dumbbell],
     ["cardio", "Cardio", Footprints],
+    ["nutrition", "Nutrition", Utensils],
     ["progress", "Progress", TrendingUp],
     ["history", "History", History],
     ["settings", "Settings", Settings],
-  ] as const;
-  const nutritionUser = sandbox ? "local" :
-    profile?.role === "owner" || profile?.role === "trainer" ? authUser : null;
+  ] as const).filter(([key]) => key !== "nutrition" || nutritionUser);
   return (
     <Data.Provider
       value={{
@@ -877,7 +879,7 @@ export default function App() {
             {!ready ? (
               <Empty text="กำลังเปิดสมุดฝึก…" />
             ) : page === "today" ? (
-              <><Today nav={nav} /><NutritionToday userId={nutritionUser} clientId={viewing?.id} /></>
+              <Today nav={nav} />
             ) : page === "machines" ? (
               <Machines />
             ) : page.startsWith("cardio") ? (
@@ -885,9 +887,11 @@ export default function App() {
             ) : page === "progress" ? (
               <Suspense fallback={<Empty text="กำลังเปิดกราฟ…" />}>
                 <Progress />
-                <NutritionProgress userId={nutritionUser} clientId={viewing?.id}
-                  measurements={(viewing ? clientRecords : entries).filter((entry) => entry.kind === "body" && !entry.deleted).map((entry) => entry.data as Body)} />
               </Suspense>
+            ) : page === "nutrition" ? (
+              nutritionUser ? <NutritionPage key={`${nutritionUser}:${viewing?.id ?? ""}`} userId={nutritionUser} clientId={viewing?.id}
+                measurements={(viewing ? clientRecords : entries).filter((entry) => entry.kind === "body" && !entry.deleted).map((entry) => entry.data as Body)} />
+                : <Empty text="บัญชีนี้ไม่มีสิทธิ์เปิดหน้า Nutrition" />
             ) : page === "history" ? (
               <HistoryPage />
             ) : (
@@ -902,7 +906,7 @@ export default function App() {
             )}
           </div>
         </main>
-        <nav className="bottom-nav">
+        <nav className={`bottom-nav${nutritionUser ? " with-nutrition" : ""}`}>
           {tabs
             .filter((t) => t[0] !== "history")
             .map(([key, label, Icon]) => (

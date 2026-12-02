@@ -37,7 +37,10 @@ export const emptyNutrients = (): Nutrients => ({
   fat_g: 0,
 });
 export const emptyItem = (): FoodItem => ({
-  ...emptyNutrients(),
+  kcal: NaN,
+  protein_g: NaN,
+  carb_g: NaN,
+  fat_g: NaN,
   name: "",
   amount: 1,
   unit: "จาน",
