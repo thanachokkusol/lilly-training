@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { BodyForm, Modal, useData } from "./App";
+import { BodyForm, Modal, Photo, useData } from "./App";
 import { archivedInBody, assessBmi, assessWaist, bmiReference, bodyMetrics, bodyMetricSeries, reportUrl, sizingFields, sizingId, sizingTextFields, waistReference } from "./bodyDetails";
 import type { BodyMetricDetail } from "./BodyMetricChart";
 import { dateLabel, today } from "./core";
 import { save } from "./db";
 import type { Entry } from "./types";
+import { inBodyNumbers, inBodySegments, segmentFields } from "./bodyDetails";
 
 export default function BodyProfile({ bodies, reports, openMetric, height }: {
   bodies: Entry[];
@@ -18,7 +19,7 @@ export default function BodyProfile({ bodies, reports, openMetric, height }: {
   const [reportDate, setReportDate] = useState("");
   const [editing, setEditing] = useState(false);
   const [bodyEdit, setBodyEdit] = useState<Entry | null | undefined>(undefined);
-  const date = dates.includes(reportDate) ? reportDate : dates.find((item) => reports.has(item)) ?? dates[0];
+  const date = dates.includes(reportDate) ? reportDate : dates[0];
   const report = date ? reports.get(date) : undefined;
   const measurements = bodies.filter((entry) => entry.data.date === date);
   const links = new Map((report?.links ?? []).map((link) => [link.url, link.label]));
@@ -36,7 +37,7 @@ export default function BodyProfile({ bodies, reports, openMetric, height }: {
     const key = bodyMetrics.find(([, , , archiveLabel]) => archiveLabel === label)?.[0] ?? "";
     const savedHeight = bodyMetricSeries([], reports, "height", "ส่วนสูง", "cm")
       .filter((point) => point.date <= cutoff).at(-1)?.value ?? height;
-    const measuredBmi = reports.get(cutoff)?.metrics.find((metric) => metric.label === "BMI");
+    const measuredBmi = bodyMetricSeries(bodies, reports, "bmi", "BMI").find((point) => point.date === cutoff);
     const weightBmi = measuredBmi ? Number(measuredBmi.value) :
       savedHeight && savedHeight > 0 ? value / (savedHeight / 100) ** 2 : undefined;
     const usesBmi = key === "bmi" || (key === "weight" && weightBmi !== undefined);
@@ -121,6 +122,24 @@ export default function BodyProfile({ bodies, reports, openMetric, height }: {
                   {detail.assessment && <small>{detail.assessment.label}</small>}</div>;
               })}
           </dl>
+        ))}
+        {measurements.map((entry) => (
+          <div key={entry.id}>
+            {entry.data.device && <p className="muted">{entry.data.device}{entry.data.measuredAt && ` · ${entry.data.measuredAt}`}</p>}
+            {!!entry.data.inBody && <dl className="body-details-grid">
+              {inBodyNumbers.filter(([key]) => entry.data.inBody[key] != null).map(([key, label, unit]) =>
+                <div key={key}><dt>{label}</dt><dd>{entry.data.inBody[key]} {unit}</dd></div>)}
+              {([["balanceUpper", "สมดุลส่วนบน"], ["balanceLower", "สมดุลส่วนล่าง"], ["balanceUpperLower", "สมดุลบน–ล่าง"]] as const)
+                .filter(([key]) => entry.data.inBody[key]).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{entry.data.inBody[key]}</dd></div>)}
+            </dl>}
+            {inBodySegments.filter(([key]) => entry.data.segments?.[key]).map(([key, label]) => <details key={key}>
+              <summary>{label}</summary><dl className="body-details-grid">{segmentFields.filter(([field]) => entry.data.segments[key][field] != null)
+                .map(([field, title]) => <div key={field}><dt>{title}</dt><dd>{entry.data.segments[key][field]}</dd></div>)}</dl>
+            </details>)}
+            {entry.data.photoId && <details><summary>ดูภาพ InBody ต้นฉบับ</summary>
+              <div className="evidence-preview"><Photo id={entry.data.photoId} alt="ใบผล InBody" /></div>
+            </details>}
+          </div>
         ))}
         <div className="upload-row">
           {[...links].map(([url, label]) => (

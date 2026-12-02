@@ -6,7 +6,10 @@ import type { ExerciseLog, SetLog } from "./types";
 // Old records kept a warm-up flag on every set by mistake; only the W chosen here marks a warm-up.
 const typeOf = (set: SetLog) => set.type ?? "normal";
 const types = [
-  ["normal", "ปกติ"], ["warmup", "W วอร์ม"], ["drop", "D ดรอป"], ["failure", "F จนหมดแรง"],
+  ["normal", "ปกติ", "เซตทำงานตามแผน"],
+  ["warmup", "W วอร์ม", "เซตเบาก่อนเซตจริง · ไม่นับสถิติ"],
+  ["drop", "D ดรอป", "ลดน้ำหนักทันทีหลังเล่นจนหมดแรง แล้วเล่นต่อโดยไม่พัก"],
+  ["failure", "F จนหมดแรง", "ทำจนยกต่อไม่ไหว"],
 ] as const;
 const badges: Record<string, string> = { warmup: "W", drop: "D", failure: "F" };
 export type LoadInput = "total" | "perSide" | "assist";
@@ -52,18 +55,18 @@ export default function SetTable({ x, previous, prefix = "", unit, onUnit, bodyw
         load: set.enteredAs === "assist" ? set.load : totalLoad(set, x.loadMode) });
     });
   };
-  const before = (previous?.sets ?? []).filter((set) => set.done);
-  const matching = (index: number) => before[index];
+  const before = (previous?.sets ?? []).filter((set) => set.done && typeOf(set) !== "warmup");
+  let workingNumber = 0;
   const byTime = x.record === "time" || x.record === "distance_time";
   const firstHead = textLoad ? "น้ำหนัก (ข้อความ)" : x.record === "time" ? "" : x.record === "distance_time" ? "เมตร" : x.record === "added" ? "กก. เพิ่ม" : unitText;
   const secondHead = byTime ? "วินาที" : x.record === "distance" ? "เมตร" : "ครั้ง";
   const hint = (value: number | null | undefined) => value == null ? "–" : String(value);
   const previousLoad = (set?: SetLog) => {
-    if (!set || set.load === null) return undefined;
+    if (!set) return undefined;
     if (x.loadMode === "bodyweight") return x.record === "added" ? set.load : undefined;
     // Older records kept the help itself as the load.
     if (assisting) return set.enteredAs === "assist" ? set.assist : previous!.loadMode === "assistance" ? set.load : undefined;
-    return totalLoad(set, previous!.loadMode)! / divisor;
+    return set.load === null ? undefined : totalLoad(set, previous!.loadMode)! / divisor;
   };
   return (
     <div className={`set-table${showRpe ? " with-rpe" : ""}`}>
@@ -92,14 +95,14 @@ export default function SetTable({ x, previous, prefix = "", unit, onUnit, bodyw
       {x.sets.map((a, j) => {
         const label = `${prefix}เซต ${j + 1}`;
         const type = typeOf(a);
-        const last = matching(j);
+        const last = type === "warmup" ? undefined : before[workingNumber++];
         return (
           <div key={a.id}>
             <div className={`set-row ${a.done ? "done" : ""}`}>
               <button type="button" className={`set-no ${type}`} aria-expanded={menu === a.id}
                 aria-label={`${label} ชนิด ${types.find(([key]) => key === type)![1]}`}
                 onClick={() => setMenu(menu === a.id ? null : a.id)}>
-                {x.reportedOnly ? "ผล" : badges[type] ?? j + 1}
+                {x.reportedOnly ? "ผล" : badges[type] ?? workingNumber}
               </button>
               {textLoad ? (
                 <input aria-label={`${label} น้ำหนักแบบข้อความ`} value={a.loadText ?? ""} placeholder="เช่น 13.5 กก. + 10 ที่หมุน"
@@ -162,15 +165,15 @@ export default function SetTable({ x, previous, prefix = "", unit, onUnit, bodyw
               </button>
             </div>
             {a.enteredAs === "assist" && a.load !== null && (
-              <small className="set-real">น้ำหนักจริง {a.load} กก. (ตัว {a.bodyweight} − ช่วย {a.assist})</small>
+              <small className="set-real">ยกจริง{a.done ? "" : " ≈"} {a.load} กก. (ตัว {a.bodyweight} − ช่วย {a.assist})</small>
             )}
             {menu === a.id && (
               <div className="set-menu" role="group" aria-label={`ตัวเลือก ${label}`}>
-                {types.map(([key, text]) => (
+                {types.map(([key, text, description]) => (
                   <button type="button" key={key} aria-pressed={type === key} onClick={() => {
                     patch(j, { warmup: false, type: key === "normal" ? undefined : key });
                     setMenu(null);
-                  }}>{text}</button>
+                  }} aria-label={text}>{text}<small>{description}</small></button>
                 ))}
               </div>
             )}

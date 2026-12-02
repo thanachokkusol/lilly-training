@@ -1,9 +1,10 @@
 import { Medal } from "lucide-react";
 import BodyMap, { MuscleBars } from "./BodyMap";
-import { dateLabel, formatSet } from "./core";
-import { musclesFor, muscleBenefits, muscleText } from "./muscles";
+import { dateLabel, formatSet, timeInput, workoutSeconds } from "./core";
+import { muscleBenefits, muscleCountingLegend, muscleLevelLabels, muscleLevels, muscleParticipation,
+  muscleText, participationEntries, participationWeights } from "./muscles";
 import { isStretch } from "./stretchTraining";
-import { compareExercise, kg, machineRecords, minutesText, muscleSets, recordLabels, sessionMinutes, sessionRecords,
+import { compareExercise, kg, machineRecords, muscleSets, recordLabels, sessionRecords,
   sessionSets, sessionVolume, trainingStreak } from "./workoutStats";
 import type { Entry, Machine, Session } from "./types";
 
@@ -13,14 +14,14 @@ const signed = (value: number, unit: string) =>
 /** Time, volume, sets and records in one line; parts that are unknown are left out. */
 export function WorkoutNumbers({ entry, entries }: { entry: Entry; entries: Entry[] }) {
   const session = entry.data as Session;
-  const minutes = sessionMinutes(session);
+  const seconds = workoutSeconds(session);
   const volume = sessionVolume(session);
   const sets = sessionSets(session);
   const records = session.status === "draft" ? 0 : sessionRecords(entries, entry).reduce((sum, { kinds }) => sum + kinds.length, 0);
-  if (!sets && !minutes) return null;
+  if (!sets && seconds === undefined) return null;
   return (
     <dl className="workout-numbers">
-      {minutes !== undefined && <div><dt>เวลา</dt><dd>{minutesText(minutes)}</dd></div>}
+      {seconds !== undefined && <div><dt>เวลา</dt><dd>{timeInput(seconds)}</dd></div>}
       {volume > 0 && <div><dt>ปริมาณ</dt><dd>{kg(volume)}</dd></div>}
       <div><dt>เซต</dt><dd>{sets}</dd></div>
       {records > 0 && <div className="has-record"><dt>สถิติใหม่</dt><dd><Medal size={15} aria-hidden="true" /> {records}</dd></div>}
@@ -33,8 +34,7 @@ export function WorkoutMuscles({ session, entries }: { session: Session; entries
   const reported = [...new Set(session.exercises.flatMap((exercise) => {
     if (!exercise.reportedOnly || !exercise.sets.some((set) => set.done) || isStretch(exercise.machineId)) return [];
     const machine = entries.find((entry) => entry.kind === "machine" && entry.id === exercise.machineId);
-    const { primary, secondary } = musclesFor(machine?.data);
-    return [...primary, ...secondary];
+    return participationEntries(muscleParticipation(machine?.data)).map(([muscle]) => muscle);
   }))];
   const hasSets = Object.keys(sets).length > 0;
   if (!hasSets && !unknown && !reported.length) return null;
@@ -43,7 +43,7 @@ export function WorkoutMuscles({ session, entries }: { session: Session; entries
       <h3>กล้ามเนื้อที่ได้ในการฝึกครั้งนี้</h3>
       {hasSets && <><BodyMap sets={sets} /><MuscleBars sets={sets} /></>}
       {!hasSets && reported.length > 0 && <BodyMap sets={Object.fromEntries(reported.map((muscle) => [muscle, 1]))} />}
-      {(hasSets || unknown > 0) && <p className="muted">นับเซตจริง · กล้ามเนื้อหลัก 1 เซต ตัวช่วยครึ่งเซต{unknown > 0 && ` · อีก ${unknown} เซตยังไม่ระบุกล้ามเนื้อ`}</p>}
+      {(hasSets || unknown > 0) && <p className="muted">{muscleCountingLegend}{unknown > 0 && ` · อีก ${unknown} เซตยังไม่ระบุกล้ามเนื้อ`}</p>}
       {reported.length > 0 && <p className="muted">จากท่าที่รายงาน (ไม่ทราบจำนวนเซต) · {muscleText(reported)}</p>}
     </section>
   );
@@ -89,15 +89,19 @@ export default function WorkoutSummary({ entry, entries }: { entry: Entry; entri
 }
 
 /** What an exercise trains and the records on this machine. */
-export function ExerciseMuscleMap({ machine }: { machine: Machine }) {
-  const { primary, secondary } = musclesFor(machine);
-  return primary.length || secondary.length ? (
+export function ExerciseMuscleMap({ machine }: { machine: Parameters<typeof muscleParticipation>[0] }) {
+  const participation = muscleParticipation(machine);
+  const entries = participationEntries(participation);
+  return entries.length ? (
     <div className="muscle-focus">
-      <BodyMap sets={Object.fromEntries([...secondary.map((m) => [m, 0.4]), ...primary.map((m) => [m, 1])])} />
+      <BodyMap sets={participationWeights(participation)} weighted />
       <div>
-        {primary.length > 0 && <p><strong>เน้น:</strong> {muscleText(primary)}</p>}
-        {secondary.length > 0 && <p><strong>ช่วย:</strong> {muscleText(secondary)}</p>}
-        {primary.filter((m) => muscleBenefits[m]).map((m) => <p className="muted" key={m}>{muscleBenefits[m]}</p>)}
+        {muscleLevels.map((level) => {
+          const muscles = entries.filter(([, value]) => value === level).map(([muscle]) => muscle);
+          return muscles.length > 0 && <p key={level}><strong>{muscleLevelLabels[level]}</strong> · {muscleText(muscles)}</p>;
+        })}
+        {entries.filter(([muscle, level]) => level === "primary" && muscleBenefits[muscle])
+          .map(([muscle]) => <p className="muted" key={muscle}>{muscleBenefits[muscle]}</p>)}
       </div>
     </div>
   ) : <p className="muted">ยังไม่ระบุ เลือกกล้ามเนื้อได้ที่ “แก้ไขรายละเอียด”</p>;

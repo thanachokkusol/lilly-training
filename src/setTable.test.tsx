@@ -31,8 +31,8 @@ describe("typing the weight", () => {
     expect(latest.sets[0]).toMatchObject({ load: 30, enteredAs: "assist", assist: 40, bodyweight: 70 });
     fireEvent.change(weight, { target: { value: "25" } });
     expect(latest.sets[0]).toMatchObject({ load: 45, assist: 25, bodyweight: 70 });
-    expect(screen.getByText("น้ำหนักจริง 45 กก. (ตัว 70 − ช่วย 25)")).toBeTruthy();
-    expect(formatSet({ ...latest.sets[0], reps: 8 }, "total")).toBe("45 กก. (ตัว 70 − ช่วย 25) × 8 ครั้ง");
+    expect(screen.getByText("ยกจริง ≈ 45 กก. (ตัว 70 − ช่วย 25)")).toBeTruthy();
+    expect(formatSet({ ...latest.sets[0], reps: 8 }, "total")).toBe("แรงช่วย 25 กก. (ยกจริง 45 กก.) × 8 ครั้ง");
     fireEvent.click(screen.getByRole("button", { name: "น้ำหนักรวม" }));
     expect(latest.sets[0]).toMatchObject({ load: 45, enteredAs: "total", assist: undefined });
   });

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, Dumbbell, Plus } from "lucide-react";
 import { Modal, useData } from "./App";
-import BodyMap from "./BodyMap";
+import { ExerciseMuscleMap } from "./WorkoutSummary";
 import { allEntries, save } from "./db";
-import { catalogMachineId, equipmentLabels, loadCatalog, machineFromCatalog, machinesOf, noGym, recordLabels, searchCatalog, type CatalogItem } from "./catalog";
+import { catalogMachineId, equipmentLabels, isPortableEquipment, loadCatalog, machineFromCatalog, machinesOf, noGym, recordLabels, searchCatalog, type CatalogItem } from "./catalog";
 import { gymName, gymsFor } from "./gyms";
-import { categoryLabel, muscleLabels, muscleText } from "./muscles";
+import { categoryLabel } from "./muscles";
 import type { Entry } from "./types";
 import { anatomyGuides } from "./anatomyGuides";
 
@@ -22,7 +22,9 @@ export function useCatalog(needed = true) {
 }
 /** The machine of ours for a universal exercise at a gym; made the first time it is needed, never twice. */
 export async function ensureCatalogMachine(item: CatalogItem, gym: string): Promise<Entry> {
-  const existing = machinesOf(await allEntries(), item.id).find((e) => e.data.gym === gym);
+  const portable = isPortableEquipment(item.equipment);
+  if (portable) gym = noGym;
+  const existing = machinesOf(await allEntries(), item.id).find((e) => e.data.gym === gym || portable);
   return existing ?? save("machine", machineFromCatalog(item, gym), catalogMachineId(item.id, gym));
 }
 const subtitle = (item: CatalogItem) => `${categoryLabel(item.primary)} · ${equipmentLabels[item.equipment]}`;
@@ -102,14 +104,8 @@ export function CatalogDetail({ item, close, openMachine }: { item: CatalogItem;
           <h3>{item.th}</h3>
           <p className="muted">{item.en}</p>
         </div>
-        <div className="muscle-focus">
-          <BodyMap sets={Object.fromEntries([...item.secondary.map((m) => [m, 0.4]), [item.primary, 1]])} />
-          <div>
-            <p><strong>เน้น:</strong> {muscleLabels[item.primary]}</p>
-            {item.secondary.length > 0 && <p><strong>ช่วย:</strong> {muscleText(item.secondary)}</p>}
-            {item.detail && <p><strong>อุปกรณ์:</strong> {item.detail}</p>}
-          </div>
-        </div>
+        <ExerciseMuscleMap machine={{ name: item.en, group: "", catalogId: item.id }} />
+        {item.detail && <p><strong>อุปกรณ์</strong> · {item.detail}</p>}
         <div>
           <h4>วิธีทำ</h4>
           <Steps item={item} images />
@@ -162,7 +158,8 @@ export function CatalogSearch({ query, gym, choose }: { query: string; gym: stri
   const { entries, run, refresh } = useData();
   const items = useCatalog(query.trim().length > 1);
   if (!items || query.trim().length < 2) return null;
-  const found = searchCatalog(items, query).filter((item) => !machinesOf(entries, item.id).some((e) => e.data.gym === gym)).slice(0, 12);
+  const found = searchCatalog(items, query).filter((item) =>
+    !machinesOf(entries, item.id).some((e) => e.data.gym === gym || isPortableEquipment(item.equipment))).slice(0, 12);
   if (!found.length) return null;
   return (
     <div className="catalog-list" role="group" aria-label="จากคลังท่าสากล">

@@ -253,6 +253,19 @@ export async function save(
   await putEntry(e);
   return e;
 }
+export async function applyAssistedHistory(changes: { entry: Entry; session: Session }[]) {
+  assertWritable();
+  const tx = (await db).transaction("entries", "readwrite");
+  const current = await Promise.all(changes.map(({ entry }) => tx.store.get(entry.id)));
+  if (changes.some(({ entry }, index) => JSON.stringify(entry) !== JSON.stringify(current[index]))) {
+    await tx.done;
+    throw Error("พบข้อมูลเปลี่ยนระหว่างตรวจ กรุณาเปิดรายการอีกครั้ง");
+  }
+  const updatedAt = new Date().toISOString();
+  const next = changes.map(({ entry, session }) => ({ ...entry, data: session, updatedAt, dirty: true }));
+  next.forEach(validateEntry);
+  await Promise.all([...next.map((entry) => tx.store.put(entry)), tx.done]);
+}
 export async function trash(id: string) {
   assertWritable();
   const e = (await (await db).get("entries", id)) as Entry;
@@ -274,6 +287,7 @@ export async function photoBlob(id: string): Promise<Blob | undefined> {
 }
 export async function storePhoto(id: string, blob: Blob) {
   await (await db).put("photos", blob, id);
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("lilly-photo-stored", { detail: id }));
 }
 export async function clearPhotoBlob(id: string) {
   await (await db).delete("photos", id);

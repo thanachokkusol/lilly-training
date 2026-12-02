@@ -1,4 +1,4 @@
-import { isMuscle } from "./muscles";
+import { isMuscle, muscleLevels } from "./muscles";
 import type { Entry } from "./types";
 import { reportUrl, sizingFields, sizingId, sizingTextFields } from "./bodyDetails";
 const kinds = [
@@ -27,6 +27,14 @@ const validTarget = (t: any) =>
 const validMuscles = (list: any, strict = false) => Array.isArray(list) && list.length <= 20 &&
   list.every((muscle) => strict ? isMuscle(muscle) : typeof muscle === "string" && muscle.length <= 30);
 const recordModes = ["time", "added", "distance", "distance_time"];
+const validMuscleOverride = (override: unknown) => {
+  if (!override || typeof override !== "object") return false;
+  const { levels, editedBy, editedAt } = override as { levels: unknown; editedBy: unknown; editedAt: unknown };
+  return !!levels && typeof levels === "object" && !Array.isArray(levels) &&
+    Object.entries(levels).every(([key, value]) => isMuscle(key) && muscleLevels.includes(value)) &&
+    typeof editedBy === "string" && editedBy.length > 0 && editedBy.length <= 120 &&
+    typeof editedAt === "string" && Number.isFinite(Date.parse(editedAt));
+};
 export function validateEntry(e: Pick<Entry, "id" | "kind" | "data">) {
   if (
     typeof e.id !== "string" ||
@@ -85,6 +93,8 @@ export function validateEntry(e: Pick<Entry, "id" | "kind" | "data">) {
       !["total", "per-side", "assistance", "bodyweight"].includes(d.loadMode) ||
       (d.muscles !== undefined && (!d.muscles || !validMuscles(d.muscles.primary) || !validMuscles(d.muscles.secondary))) ||
       (d.trains !== undefined && (!d.trains || !validMuscles(d.trains.primary, true) || !validMuscles(d.trains.secondary, true))) ||
+      (d.muscleOverride !== undefined && !validMuscleOverride(d.muscleOverride)) ||
+      (d.portable !== undefined && typeof d.portable !== "boolean") ||
       (d.category !== undefined && !isMuscle(d.category)) ||
       (d.catalogId !== undefined && (typeof d.catalogId !== "string" || d.catalogId.length > 60)) ||
       (d.record !== undefined && !recordModes.includes(d.record))

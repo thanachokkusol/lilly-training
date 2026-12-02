@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { dateLabel, exerciseProgress } from "./core";
+import { dateLabel, exerciseProgress, portableMachine } from "./core";
 import type { Entry } from "./types";
 import { gymName } from "./gyms";
 
@@ -11,9 +11,10 @@ export default function ExerciseChart({ entries, machines }: { entries: Entry[];
   const [mode, setMode] = useState<"percent" | "weight" | "max" | "volume">("percent");
   const actual = mode !== "percent";
   const [filter, setFilter] = useState("");
-  const selected = machines.filter((m) => !actual || !filter || m.id === filter);
+  const portable = !!machines[0] && portableMachine(machines[0].id, machines[0].data);
+  const selected = portable ? machines.slice(0, 1) : machines.filter((m) => !actual || !filter || m.id === filter);
   const byId = new Map(machines.map((m) => [m.id, m]));
-  const label = (m: Entry) => [gymName(entries, m.data.gym), m.data.label].filter(Boolean).join(" · ");
+  const label = (m: Entry) => portable ? "ทุกสถานที่" : [gymName(entries, m.data.gym), m.data.label].filter(Boolean).join(" · ");
   const points = exerciseProgress(entries, selected.map((m) => m.id));
   return (
     <section className="panel">
@@ -22,7 +23,7 @@ export default function ExerciseChart({ entries, machines }: { entries: Entry[];
         {([["percent", "% ความก้าวหน้า"], ["weight", "น้ำหนักจริง"], ["max", "1RM โดยประมาณ"], ["volume", "ปริมาณ"]] as const).map(([key, text]) => (
           <button key={key} className={mode === key ? "selected" : ""} aria-pressed={mode === key} onClick={() => setMode(key)}>{text}</button>
         ))}
-        {actual && (
+        {actual && !portable && (
           <select aria-label="กรองเครื่องในกราฟ" value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="">ทุกเครื่อง</option>
             {machines.map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}
@@ -63,7 +64,7 @@ export default function ExerciseChart({ entries, machines }: { entries: Entry[];
           </ResponsiveContainer>
         </div>
       ) : <p className="muted">ยังไม่มีเซตที่ยืนยันและใช้คำนวณได้</p>}
-      {!actual && <p className="muted">เทียบความแข็งแรงข้ามยิมเป็น % · ดูน้ำหนักจริงกดสลับด้านบน</p>}
+      {!actual && !portable && <p className="muted">เทียบความแข็งแรงข้ามยิมเป็น % · ดูน้ำหนักจริงกดสลับด้านบน</p>}
     </section>
   );
 }

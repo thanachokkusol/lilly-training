@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homeMoves } from "./homeTraining";
-import { musclesFor } from "./muscles";
+import { catalogIdOf, muscleParticipation, musclesFor } from "./muscles";
 import { compareExercise, estimatedMax, machineRecords, muscleSets, sessionMinutes, sessionRecords, sessionSets,
   sessionVolume, setRecords, trainingStreak, warmupSets, weeklyTraining } from "./workoutStats";
 import type { Entry, LoadMode, SetLog } from "./types";
@@ -82,11 +82,11 @@ describe("muscles", () => {
     expect(homeMoves.filter((move) => !musclesFor(move).primary.length).map(({ name }) => name)).toEqual([]);
   });
   it.each([
-    ["Chest Press", "อก", ["chest"]], ["Triceps Pushdown", "แขน", ["triceps"]], ["Seated Cable Row", "หลัง", ["upper_back"]],
-    ["Close-Grip Lat Pulldown", "หลัง", ["lats"]], ["Rear Delt Fly", "ไหล่", ["shoulders"]], ["Leg Press", "ขา", ["quadriceps"]],
+    ["Chest Press", "อก", ["chest"]], ["Triceps Pushdown", "แขน", ["triceps"]], ["Seated Cable Row", "หลัง", ["upper_back", "lats"]],
+    ["Close-Grip Lat Pulldown", "หลัง", ["lats"]], ["Rear Delt Fly", "ไหล่", ["rear_delts"]], ["Leg Press", "ขา", ["quadriceps"]],
     ["Hip Abduction", "ขา", ["abductors"]], ["Leg Extension / Leg Curl", "ขา", ["quadriceps", "hamstrings"]],
     ["Doorway Chest Stretch", "Stretch", []], ["เครื่องถีบขาหลัง", "ขา", []], ["Incline Press", "อก", ["chest"]],
-    ["T-Bar Row (Chest-Supported)", "หลัง", ["upper_back"]], ["Hammer Curl", "แขน", ["biceps"]],
+    ["T-Bar Row (Chest-Supported)", "หลัง", ["upper_back", "lats"]], ["Hammer Curl", "แขน", ["biceps"]],
   ])("maps %s", (name, group, primary) => {
     expect(musclesFor({ name, group }).primary).toEqual(primary);
   });
@@ -100,8 +100,27 @@ describe("muscles", () => {
     const entries = [machine("press", "Chest Press", "อก"), machine("x", "เครื่องใหม่", "ขา")];
     const { sets, unknown } = muscleSets(entries, [session("a", "2026-11-20", [
       exercise("press", [set(20, 10), set(20, 10)]), exercise("x", [set(20, 10)])]).data]);
-    expect(sets).toEqual({ chest: 2, triceps: 1, shoulders: 1 });
+    expect(sets).toEqual({ chest: 2, triceps: 1, shoulders: 1, upper_back: 0 });
     expect(unknown).toBe(1);
+  });
+  it("weights old Leg Press sets using the current profile and ignores warm-ups", () => {
+    const press = machine("leg", "Leg Press", "ขา");
+    press.data.trains = { primary: ["quadriceps"], secondary: ["glutes", "hamstrings"] };
+    const logged = session("a", "2026-11-20", [
+      exercise("leg", [set(20, 10, { type: "warmup" }), set(40, 10)]),
+    ]).data;
+    expect(muscleSets([press], [logged]).sets).toEqual({ quadriceps: 1, glutes: 0.5, hamstrings: 0.25, adductors: 0.25 });
+    press.data.muscleOverride = { levels: { glutes: "minor", abdominals: "stabilizer" }, editedBy: "โค้ช", editedAt: "2026-12-02T00:00:00.000Z" };
+    expect(muscleSets([press], [logged]).sets).toEqual({ glutes: 0.25, abdominals: 0 });
+  });
+  it("uses the MTS High Row label profile for the old and current card names", () => {
+    for (const name of ["MTS Row (Hammer Strength)", "MTS High Row (Hammer Strength)"]) {
+      const mts = { name, group: "หลัง" };
+      expect(catalogIdOf(mts)).toBe("BC3492DA");
+      expect(muscleParticipation(mts)).toEqual({
+        lats: "primary", upper_back: "major", rear_delts: "major", biceps: "minor", traps: "minor",
+      });
+    }
   });
 });
 

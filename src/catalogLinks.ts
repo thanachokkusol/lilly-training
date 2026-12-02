@@ -2,6 +2,9 @@ import type { Muscle } from "./muscles";
 
 /** Which universal exercise our own machines are, by name. A machine's own choice always wins. */
 export const catalogLinks: Record<string, { id: string; primary: Muscle; secondary: Muscle[]; equipment: string }> = {
+  "mts high row (hammer strength)": { id: "BC3492DA", primary: "lats", secondary: ["upper_back", "biceps", "forearms"], equipment: "machine" },
+  "mts row (hammer strength)": { id: "BC3492DA", primary: "lats", secondary: ["upper_back", "biceps", "forearms"], equipment: "machine" },
+  "ball slams": { id: "F51D9080", primary: "full_body", secondary: [], equipment: "other" },
   "chest press": {"id":"7EB3F7C3","primary":"chest","secondary":["shoulders","triceps"],"equipment":"machine"},
   "incline press": {"id":"FBF92739","primary":"chest","secondary":["shoulders","triceps"],"equipment":"machine"},
   "lat pulldown": {"id":"6A6C31A5","primary":"lats","secondary":["upper_back","biceps","forearms"],"equipment":"machine"},

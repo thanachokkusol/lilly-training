@@ -13,15 +13,16 @@ export default function TrainingCalendar({ entries }: { entries: Entry[] }) {
   const currentDate = today();
   const [month, setMonth] = useState(() => currentDate.slice(0, 7));
   const [selected, setSelected] = useState<string | null>(null);
-  const activity = new Map<string, { strength: Entry[]; cardio: Entry[] }>();
+  const activity = new Map<string, { strength: Entry[]; cardio: Entry[]; body: Entry[] }>();
   for (const entry of entries) {
     if (entry.deleted || !entry.data.date) continue;
     const strength = entry.kind === "session" && (entry.data.status !== "draft" ||
       (entry.data as Session).exercises.some((exercise) => exercise.sets.some((set) => set.done)));
     const cardio = entry.kind === "cardio" && entry.data.status === "confirmed";
-    if (!strength && !cardio) continue;
-    const day = activity.get(entry.data.date) ?? { strength: [], cardio: [] };
-    (strength ? day.strength : day.cardio).push(entry);
+    const body = entry.kind === "body";
+    if (!strength && !cardio && !body) continue;
+    const day = activity.get(entry.data.date) ?? { strength: [], cardio: [], body: [] };
+    (strength ? day.strength : cardio ? day.cardio : day.body).push(entry);
     activity.set(entry.data.date, day);
   }
   const names = new Map(entries.filter((entry) => entry.kind === "machine")
@@ -53,7 +54,8 @@ export default function TrainingCalendar({ entries }: { entries: Entry[] }) {
           const day = activity.get(date);
           const strength = Boolean(day?.strength.length);
           const cardio = Boolean(day?.cardio.length);
-          const label = [strength && "Strength", cardio && "Cardio"].filter(Boolean).join(" และ ");
+          const body = Boolean(day?.body.length);
+          const label = [strength && "Strength", cardio && "Cardio", body && "วัดร่างกาย"].filter(Boolean).join(" และ ");
           return (
             <button type="button" key={date} onClick={() => setSelected(date)}
               className="training-calendar-day"
@@ -63,6 +65,7 @@ export default function TrainingCalendar({ entries }: { entries: Entry[] }) {
               <span className="training-calendar-markers" aria-hidden="true">
                 {strength && <i className="strength-marker" />}
                 {cardio && <i className="cardio-marker" />}
+                {body && <i className="body-marker" />}
               </span>
             </button>
           );
@@ -71,6 +74,7 @@ export default function TrainingCalendar({ entries }: { entries: Entry[] }) {
       <div className="training-calendar-legend">
         <span><i className="strength-marker" /> Strength</span>
         <span><i className="cardio-marker" /> Cardio</span>
+        <span><i className="body-marker" /> วัดร่างกาย</span>
         <span>ช่องไม่มีจุด = ไม่มีบันทึก</span>
       </div>
       {selected && (
@@ -110,6 +114,12 @@ export default function TrainingCalendar({ entries }: { entries: Entry[] }) {
                 </article>
               );
             })}
+            {!!selectedActivity?.body.length && <h3>วัดร่างกาย</h3>}
+            {selectedActivity?.body.map(({ id, data }) => <article key={id}>
+              <strong>{data.device || "ผลวัดร่างกาย"}</strong>
+              <p>{[data.weight != null && `น้ำหนัก ${data.weight} กก.`, data.fat != null && `ไขมัน ${data.fat}%`,
+                data.smm != null && `กล้ามเนื้อ ${data.smm} กก.`].filter(Boolean).join(" · ")}</p>
+            </article>)}
           </div>
         </Modal>
       )}

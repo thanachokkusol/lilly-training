@@ -1,8 +1,28 @@
 import type { Entry, Session, LoadMode, SetLog, ExerciseLog, Machine } from "./types";
 import { isStretch } from "./stretchTraining";
+import { catalogIdOf } from "./muscles";
+import { catalogLinks } from "./catalogLinks";
+import { isPortableEquipment } from "./catalog";
 
 export const exerciseKey = (machine: Machine) =>
   machine.exerciseId ?? machine.name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+
+export function portableMachine(id: string, machine: Machine, equipment?: string) {
+  const inferred = equipment ?? catalogLinks[machine.name.normalize("NFKC").trim().toLowerCase()]?.equipment;
+  return isStretch(id) || machine.portable === true ||
+    (inferred === undefined ? machine.loadMode === "bodyweight" : isPortableEquipment(inferred));
+}
+
+export function exerciseMachineIds(entries: Entry[], id: string) {
+  const target = entries.find((entry) => entry.kind === "machine" && entry.id === id);
+  const ids = new Set([id]);
+  if (!target || !portableMachine(id, target.data)) return ids;
+  const key = catalogIdOf(target.data) ?? exerciseKey(target.data);
+  for (const entry of entries)
+    if (entry.kind === "machine" && portableMachine(entry.id, entry.data) &&
+        (catalogIdOf(entry.data) ?? exerciseKey(entry.data)) === key) ids.add(entry.id);
+  return ids;
+}
 
 export function machinePhotoIds(entries: Entry[], machineId: string, machine: Machine) {
   const jettPhotos = new Set(entries.flatMap((e) =>
@@ -26,6 +46,13 @@ export function machinePhotoIds(entries: Entry[], machineId: string, machine: Ma
 
 export function exerciseProgress(entries: Entry[], machineIds: string[]) {
   const allowed = new Set(machineIds);
+  const canonical = new Map<string, string>();
+  for (const id of machineIds) {
+    for (const related of exerciseMachineIds(entries, id)) {
+      allowed.add(related);
+      if (!canonical.has(related)) canonical.set(related, id);
+    }
+  }
   const previous = new Map<string, number>();
   let index = 1;
   return entries
@@ -37,11 +64,12 @@ export function exerciseProgress(entries: Entry[], machineIds: string[]) {
         if (!allowed.has(exercise.machineId) || !["total", "per-side"].includes(exercise.loadMode)) continue;
         for (const set of exercise.sets) {
           if (!set.done || set.type === "warmup" || set.load === null || set.load <= 0 || !set.reps || set.reps <= 0) continue;
+          const key = canonical.get(exercise.machineId) ?? exercise.machineId;
           const kg = totalLoad(set, exercise.loadMode)!;
           const point = { kg, reps: set.reps, estimate: kg * (1 + set.reps / 30) };
-          const result = results.get(exercise.machineId);
-          results.set(exercise.machineId, {
-            volume: exercise.reportedOnly ? 0 : (result?.volume ?? 0) + kg * set.reps,
+          const result = results.get(key);
+          results.set(key, {
+            volume: (result?.volume ?? 0) + (exercise.reportedOnly ? 0 : kg * set.reps),
             best: result && result.best.estimate >= point.estimate ? result.best : point,
             heaviest: result && result.heaviest.kg >= kg ? result.heaviest : point,
           });
@@ -105,6 +133,13 @@ export function timeInput(s: number) {
     .toString()
     .padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 }
+export function workoutSeconds(session: Session, now?: number) {
+  if (!session.startedAt) return undefined;
+  const end = now ?? (session.endedAt ? Date.parse(session.endedAt) : NaN);
+  const seconds = Math.floor((end - Date.parse(session.startedAt)) / 1000);
+  return Number.isFinite(seconds) && seconds >= 0 && (now !== undefined || seconds <= 21600)
+    ? seconds : undefined;
+}
 export function parseTime(v: string) {
   if (!/^\d{1,4}:\d{2}(?::\d{2})?$/.test(v.trim()))
     throw Error("กรอกเวลา mm:ss หรือ hh:mm:ss เช่น 35:17 หรือ 2:03:04");
@@ -134,7 +169,7 @@ export const loadText = (s: SetLog, mode: LoadMode) =>
     ? s.load ? `น้ำหนักตัว +${s.load} กก.` : "น้ำหนักตัว"
     : s.enteredAs === "assist"
       ? s.load !== null
-        ? `${s.load} กก. (ตัว ${s.bodyweight ?? "?"} − ช่วย ${s.assist ?? "?"})`
+        ? `แรงช่วย ${s.assist ?? "ไม่ทราบ"} กก. (ยกจริง ${s.load} กก.)`
         : s.assist != null ? `ช่วย ${s.assist} กก. (ไม่ทราบน้ำหนักตัว)` : "ไม่ทราบน้ำหนัก"
     : s.load !== null
       ? mode === "assistance"
@@ -160,13 +195,15 @@ export function latestBodyweight(entries: Entry[], date = today()) {
 export const assistedLoad = (bodyweight: number | undefined, assist: number | undefined) =>
   bodyweight == null || assist == null ? null : Math.max(0, Math.round((bodyweight - assist) * 10) / 10);
 export const hasLoad = (s: SetLog, mode: LoadMode) =>
-  mode === "bodyweight" || s.load !== null || !!s.loadText?.trim();
+  mode === "bodyweight" || s.load !== null || !!s.loadText?.trim() ||
+  (s.enteredAs === "assist" && s.assist != null && Number.isFinite(s.assist) && s.assist >= 0);
 export function latestExercise(
   entries: Entry[],
   machineId: string,
   beforeDate: string,
   excludeId?: string,
 ) {
+  const ids = exerciseMachineIds(entries, machineId);
   return entries
     .filter(
       (e) =>
@@ -185,7 +222,7 @@ export function latestExercise(
     .map((e) => ({
       entry: e,
       exercise: (e.data as Session).exercises.find(
-        (x) => x.machineId === machineId,
+        (x) => ids.has(x.machineId) && x.sets.some((s) => s.done && s.type !== "warmup"),
       ),
     }))
     .find((x) => x.exercise && x.exercise.sets.some((s) => s.done));
@@ -193,6 +230,7 @@ export function latestExercise(
 type Done = { entry: Entry; exercise: ExerciseLog };
 /** Every confirmed result for a machine, newest first. */
 export function machineHistory(entries: Entry[], machineId: string): Done[] {
+  const ids = exerciseMachineIds(entries, machineId);
   return entries
     .filter(
       (e) =>
@@ -206,12 +244,9 @@ export function machineHistory(entries: Entry[], machineId: string): Done[] {
         b.data.date.localeCompare(a.data.date) ||
         b.updatedAt.localeCompare(a.updatedAt),
     )
-    .flatMap((e) => {
-      const exercise = (e.data as Session).exercises.find(
-        (x) => x.machineId === machineId && x.sets.some((s) => s.done),
-      );
-      return exercise ? [{ entry: e, exercise }] : [];
-    });
+    .flatMap((e) => (e.data as Session).exercises
+      .filter((x) => ids.has(x.machineId) && x.sets.some((s) => s.done))
+      .map((exercise) => ({ entry: e, exercise })));
 }
 /** Heaviest confirmed working set (lowest for assistance machines). Never replaces the latest result. */
 export function bestSet(entries: Entry[], machineId: string) {
@@ -373,8 +408,15 @@ export function coachMessage(
   parts.push(lines.join("\n"));
   if (includeWeights) {
     const w = weightLines(entries, date, "strength");
-    if (w.length)
-      parts.push(`🏋️ เวท${dayWord} (${w.length} ท่า)\n${w.join("\n")}`);
+    if (w.length) {
+      const times = entries.flatMap((entry) => {
+        if (entry.kind !== "session" || entry.deleted || entry.data.status === "draft" || entry.data.date !== date ||
+            !entry.data.exercises.some((exercise: ExerciseLog) => !isStretch(exercise.machineId) && exercise.sets.some((set) => set.done))) return [];
+        const seconds = workoutSeconds(entry.data);
+        return seconds === undefined ? [] : [timeInput(seconds)];
+      });
+      parts.push(`🏋️ เวท${dayWord} (${w.length} ท่า)${times.length ? `\nเวลาฝึก ${times.join(" / ")}` : ""}\n${w.join("\n")}`);
+    }
     const stretches = weightLines(entries, date, "stretch");
     if (stretches.length) parts.push(`🧘 ยืดเหยียด${dayWord} (${stretches.length} ท่า)\n${stretches.join("\n")}`);
   }

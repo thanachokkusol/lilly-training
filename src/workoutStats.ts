@@ -1,5 +1,5 @@
-import { addDays, today, totalLoad, weekOf } from "./core";
-import { musclesFor, type Muscle } from "./muscles";
+import { addDays, exerciseMachineIds, today, totalLoad, weekOf } from "./core";
+import { muscleParticipation, muscleWeights, participationEntries, type Muscle } from "./muscles";
 import { isStretch } from "./stretchTraining";
 import type { Entry, ExerciseLog, LoadMode, Machine, Session, SetLog } from "./types";
 
@@ -41,13 +41,15 @@ function sessionsBefore(entries: Entry[], before: Before) {
 }
 /** Every confirmed working set of one machine before a given workout. */
 export function setsBefore(entries: Entry[], machineId: string, before: Before): Past[] {
+  const ids = exerciseMachineIds(entries, machineId);
   return sessionsBefore(entries, before).flatMap((e) => (e.data as Session).exercises
-    .filter((x) => x.machineId === machineId)
+    .filter((x) => ids.has(x.machineId))
     .flatMap((x) => x.sets.filter(isWorkingSet).map((set) => ({ set, mode: x.loadMode }))));
 }
 export function previousExercise(entries: Entry[], machineId: string, before: Before) {
+  const ids = exerciseMachineIds(entries, machineId);
   for (const entry of sessionsBefore(entries, before)) {
-    const exercise = (entry.data as Session).exercises.find((x) => x.machineId === machineId && x.sets.some(isWorkingSet));
+    const exercise = (entry.data as Session).exercises.find((x) => ids.has(x.machineId) && x.sets.some(isWorkingSet));
     if (exercise) return { date: entry.data.date as string, exercise };
   }
   return undefined;
@@ -116,13 +118,14 @@ export function compareExercise(entries: Entry[], entry: Entry, x: ExerciseLog) 
 }
 /** Personal records of one machine, with the date each was set. */
 export function machineRecords(entries: Entry[], machineId: string) {
+  const ids = exerciseMachineIds(entries, machineId);
   type Best = { value: number; date: string; reps: number };
   const out: { weight?: Best; max?: Best; volume?: Best; session?: Best; reps?: Best; time?: Best; distance?: Best; added?: Best; byReps: [number, Best][] } = { byReps: [] };
   const byReps = new Map<number, Best>();
   const better = (current: Best | undefined, value: number, date: string, reps: number) =>
     value > 0 && (!current || value > current.value + 1e-9) ? { value, date, reps } : current;
   for (const entry of entries.filter(finished).sort(newestFirst).reverse())
-    for (const x of (entry.data as Session).exercises.filter((item) => item.machineId === machineId)) {
+    for (const x of (entry.data as Session).exercises.filter((item) => ids.has(item.machineId))) {
       const date = entry.data.date as string;
       for (const set of x.sets.filter(isWorkingSet)) {
         const reps = set.reps ?? 0;
@@ -144,7 +147,7 @@ export function machineRecords(entries: Entry[], machineId: string) {
   return out;
 }
 
-/** Sets per muscle: one for a main muscle, half for a helping muscle. */
+/** Recalculates set credit with each machine's current participation, even for old workouts. */
 export function muscleSets(entries: Entry[], sessions: Session[]) {
   const machines = new Map(entries.filter((e) => e.kind === "machine").map((e) => [e.id, e.data as Machine]));
   const sets: Partial<Record<Muscle, number>> = {};
@@ -153,10 +156,9 @@ export function muscleSets(entries: Entry[], sessions: Session[]) {
     for (const x of counted(session)) {
       const count = x.sets.filter(isWorkingSet).length;
       if (!count) continue;
-      const { primary, secondary } = musclesFor(machines.get(x.machineId));
-      if (!primary.length && !secondary.length) unknown += count;
-      for (const muscle of primary) sets[muscle] = (sets[muscle] ?? 0) + count;
-      for (const muscle of secondary) sets[muscle] = (sets[muscle] ?? 0) + count / 2;
+      const participation = participationEntries(muscleParticipation(machines.get(x.machineId)));
+      if (!participation.length) unknown += count;
+      for (const [muscle, level] of participation) sets[muscle] = (sets[muscle] ?? 0) + count * muscleWeights[level];
     }
   return { sets, unknown };
 }

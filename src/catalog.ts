@@ -25,6 +25,8 @@ export function loadCatalog() {
 }
 /** Exercises that belong to no gym yet. */
 export const noGym = "ไม่ระบุยิม";
+export const isPortableEquipment = (equipment?: string) =>
+  equipment !== undefined && ["none", "dumbbell", "kettlebell", "resistance_band", "plate", "other"].includes(equipment);
 const oneLoad = /single|one arm|concentration|goblet|pullover|extension|side bend|cross body|pinwheel|snatch|sumo|thrust|frog|waiter|kickback|hex|squeeze|^dumbbell row|renegade|suitcase/i;
 export function loadModeOf(item: CatalogItem): LoadMode {
   if (item.record === "assisted") return "assistance";
@@ -40,6 +42,7 @@ export function machineFromCatalog(item: CatalogItem, gym: string): Machine {
   return {
     name: item.en, thai: item.th, gym, group: legacyGroup(item.primary), category: item.primary, catalogId: item.id,
     trains: { primary: [item.primary], secondary: item.secondary }, setup: "", cues: "", loadMode: loadModeOf(item),
+    ...(isPortableEquipment(item.equipment) && { portable: true }),
     ...(recordMode(item) && { record: recordMode(item) }),
   };
 }

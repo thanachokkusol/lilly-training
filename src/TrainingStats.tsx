@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import BodyMap, { MuscleBars } from "./BodyMap";
 import { addDays, today, weekOf } from "./core";
+import { muscleCountingLegend } from "./muscles";
 import { finishedSessions, kg, minutesText, muscleSets, trainingStreak, weeklyTraining } from "./workoutStats";
 import type { Entry } from "./types";
 
@@ -63,7 +64,7 @@ export default function TrainingStats({ entries }: { entries: Entry[] }) {
         </div>
         <BodyMap sets={sets} />
         {Object.keys(sets).length ? <MuscleBars sets={sets} /> : <p className="muted">ยังไม่มีเซตที่ยืนยันในช่วงนี้</p>}
-        <p className="muted">นับทุกเซตที่ยืนยัน ไม่รวมยืดเหยียด · กล้ามเนื้อหลัก 1 เซต ตัวช่วยครึ่งเซต
+        <p className="muted">{muscleCountingLegend}
           {unknown > 0 && ` · อีก ${unknown} เซตยังไม่ระบุกล้ามเนื้อ`}</p>
       </section>
     </>

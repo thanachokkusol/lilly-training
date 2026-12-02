@@ -57,7 +57,7 @@ export default function Progress() {
       .map((m) => [exerciseKey(m.data), m])).entries()),
     chosen = exercises.some(([key]) => key === machine) ? machine : exercises[0]?.[0];
   const reports = archivedInBody(entries);
-  const heightPoints = bodyMetricSeries([], reports, "height", "ส่วนสูง", "cm");
+  const heightPoints = bodyMetricSeries(bodies, reports, "height", "ส่วนสูง", "cm");
   const sizing = active.find((entry) => entry.id === sizingId)?.data;
   const manualHeight = Number(sizing?.values?.height);
   const height = manualHeight > 0 && (!heightPoints.length || sizing.date >= heightPoints.at(-1)!.date)
@@ -73,7 +73,7 @@ export default function Progress() {
   const progressMetrics = bodyMetrics.map(([key, label, unit, archiveLabel]) => {
     const points = key === "bmi"
       ? [...bmiByDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({
-        date, value: recordedBmi.find((point) => point.date === date)?.value ?? Number(value.toFixed(3)),
+        date, value: recordedBmi.find((point) => point.date === date)?.value ?? Number(value.toFixed(1)),
       }))
       : bodyMetricSeries(bodies, reports, key, archiveLabel);
     const latest = points.at(-1);

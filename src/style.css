@@ -2841,6 +2841,7 @@ summary {
 }
 .strength-marker { background: #42673c; }
 .cardio-marker { background: #2369b0; }
+.body-marker { background: #93509f; }
 .training-calendar-details {
   display: grid;
   gap: 12px;
@@ -3214,6 +3215,17 @@ button.set-previous:disabled {
   background: #294936;
   border-color: #294936;
   color: #fff;
+}
+.set-menu button {
+  flex: 1 1 135px;
+  padding-block: 7px;
+  text-align: start;
+}
+.set-menu button small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: .85;
 }
 .exercise-menu label {
   display: flex;

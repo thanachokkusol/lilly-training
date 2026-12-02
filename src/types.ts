@@ -1,3 +1,5 @@
+import type { MuscleParticipation } from "./muscles";
+
 export type Kind =
   | "machine"
   | "session"
@@ -18,6 +20,8 @@ export interface Entry {
   conflict?: { data: any; version: number; deleted: boolean };
 }
 export interface Machine {
+  portable?: boolean;
+  muscleOverride?: { levels: MuscleParticipation; editedBy: string; editedAt: string };
   exerciseId?: string;
   aliases?: string[];
   label?: string;
@@ -124,5 +128,10 @@ export interface Body {
   reportUrl?: string;
   note: string;
   photoId?: string;
+  device?: string;
+  measuredAt?: string;
+  bmi?: number;
+  inBody?: Record<string, number | string>;
+  segments?: Record<string, Record<string, number | string>>;
 }
 export type LoadMode = Machine["loadMode"];

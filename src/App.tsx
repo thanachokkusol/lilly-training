@@ -63,6 +63,7 @@ import {
   inspectBackup,
   download,
   moveReviewedSession,
+  applyAssistedHistory,
   moveMachinePhoto,
   addMissingHomeTraining,
   alignOctoberWalkWeeks,
@@ -94,7 +95,9 @@ import {
   latestBodyweight,
   assistedLoad,
   weightLines,
+  workoutSeconds,
   exerciseKey,
+  portableMachine,
   machinePhotoIds,
   totalLoad,
   activityEmoji,
@@ -139,7 +142,9 @@ import { byGymOrder, gymCatalogId, gymInUse, gymName, gymsFor, type Gym } from "
 import { planSessionMove, type MachineMove } from "./migration";
 import { recoverFormDraft } from "./formDraft";
 import { exerciseDemoLink, exerciseGuide, exerciseGuideFrames, homeCoachRoutine, homeLegsRoutine, homeGym, homeMoves, isObsoleteHomeRoutine } from "./homeTraining";
-import { reportUrl } from "./bodyDetails";
+import { inBodyNumbers, inBodySegments, reportUrl, segmentFields } from "./bodyDetails";
+import { assistedHistoryChanges } from "./assistedHistory";
+import { NutritionToday, NutritionProgress, nutritionReport } from "./Nutrition";
 import { cardioMix } from "./cardioMix";
 import Stretch, { type StretchResult } from "./Stretch";
 import { planText } from "./stretchPlan";
@@ -150,10 +155,11 @@ import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound"
 import { copyText } from "./clipboard";
 import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
 import { CatalogDetail, CatalogSearch, ImageCredit, anatomyGuideFor, anatomyImageUrl, catalogPreviewUrl, useCatalog } from "./ExerciseLibrary";
-import { equipmentLabels, matchesExercise, noGym, mergedHowTo, searchCatalog, type CatalogItem } from "./catalog";
+import { catalogHowToText, equipmentLabels, matchesExercise, noGym, searchCatalog, type CatalogItem } from "./catalog";
 import { catalogLinks } from "./catalogLinks";
 import { identifiedJettMachine, isPendingMachine, jettIdentification, withoutDuplicateJettCards } from "./pendingMachines";
-import { catalogIdOf, categoryLabel, categoryOf, legacyGroup, legMuscles, muscleIds, muscleLabels, musclesFor, muscleText, stretchCategory } from "./muscles";
+import { catalogIdOf, categoryLabel, categoryOf, legacyGroup, legMuscles, muscleIds, muscleLabels, musclesFor,
+  muscleText, muscleLevels, muscleLevelLabels, muscleParticipation, type MuscleLevel, type MuscleParticipation, stretchCategory } from "./muscles";
 import { kg, recordLabels, sessionSets, sessionVolume, setRecords, setsBefore, previousExercise } from "./workoutStats";
 type Context = {
   entries: Entry[];
@@ -162,6 +168,7 @@ type Context = {
   notify: (m: string) => void;
   copy: (text: string, done: string) => Promise<void>;
   readOnly: boolean;
+  memberName?: string;
 };
 export const Data = createContext<Context>(null!);
 export const useData = () => useContext(Data);
@@ -253,7 +260,7 @@ function newSession(
     }),
   };
 }
-function Photo({
+export function Photo({
   id,
   alt,
   className = "",
@@ -274,21 +281,36 @@ function Photo({
   const updatedAt = revision?.updatedAt;
   useEffect(() => {
     let alive = true,
-      url = "";
+      url = "",
+      localReady = false;
     setSrc("");
-    if (id)
-      photoBlob(id).then(async (local) => {
-        const b = local ?? (path ? await remotePhoto(path) : undefined);
-        if (b && alive) {
-          url = URL.createObjectURL(b);
-          setSrc(url);
-        }
-      });
+    const show = (blob: Blob) => {
+      if (!alive) return;
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(blob);
+      setSrc(url);
+    };
+    const load = async (allowRemote: boolean) => {
+      if (!id || revision?.deleted) return;
+      const local = await photoBlob(id);
+      if (local) { localReady = true; show(local); return; }
+      const remote = allowRemote && path ? await remotePhoto(path) : undefined;
+      if (remote && !localReady) show(remote);
+    };
+    const onStored = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === id) void load(false);
+    };
+    const onOnline = () => { if (!localReady) void load(true); };
+    window.addEventListener("lilly-photo-stored", onStored);
+    window.addEventListener("online", onOnline);
+    void load(true);
     return () => {
       alive = false;
+      window.removeEventListener("lilly-photo-stored", onStored);
+      window.removeEventListener("online", onOnline);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id, path, version, updatedAt]);
+  }, [id, path, version, updatedAt, revision?.deleted]);
   return src ? (
     <img className={className} src={src} alt={alt} loading={lazy ? "lazy" : undefined} />
   ) : (
@@ -681,13 +703,6 @@ export default function App() {
   useEffect(() => {
     if (ready && !locked && profile?.role === "owner") void run(removeEmptyNovemberPulldown);
   }, [ready, locked, profile?.role]);
-  const needsHowTo = entries.some((e) => e.kind === "machine" && !e.deleted && !e.data.howToMerged);
-  const howToCatalog = useCatalog(Boolean(ready && !locked && needsHowTo && !viewing));
-  useEffect(() => {
-    if (ready && !locked && needsHowTo && howToCatalog && !viewing) void mergeLibraryHowTo(howToCatalog).then(refresh, () => {
-      // Quietly retried on the next load; it never blocks the screen.
-    });
-  }, [ready, locked, needsHowTo, howToCatalog]);
   const hasPushable = entries.some((e) => e.dirty && !e.conflict);
   useEffect(() => {
     if (!canSync || !online || !hasPushable) return;
@@ -750,6 +765,8 @@ export default function App() {
     ["history", "History", History],
     ["settings", "Settings", Settings],
   ] as const;
+  const nutritionUser = sandbox ? "local" :
+    profile?.role === "owner" || profile?.role === "trainer" ? authUser : null;
   return (
     <Data.Provider
       value={{
@@ -761,6 +778,7 @@ export default function App() {
         notify,
         copy,
         readOnly: !!viewing,
+        memberName: profile?.displayName,
       }}
     >
       {locked ? (
@@ -859,14 +877,16 @@ export default function App() {
             {!ready ? (
               <Empty text="กำลังเปิดสมุดฝึก…" />
             ) : page === "today" ? (
-              <Today nav={nav} />
+              <><Today nav={nav} /><NutritionToday userId={nutritionUser} clientId={viewing?.id} /></>
             ) : page === "machines" ? (
               <Machines />
             ) : page.startsWith("cardio") ? (
-              <CardioPage openReport={page === "cardio#report"} />
+              <CardioPage openReport={page === "cardio#report"} nutritionUser={viewing ? null : nutritionUser} />
             ) : page === "progress" ? (
               <Suspense fallback={<Empty text="กำลังเปิดกราฟ…" />}>
                 <Progress />
+                <NutritionProgress userId={nutritionUser} clientId={viewing?.id}
+                  measurements={(viewing ? clientRecords : entries).filter((entry) => entry.kind === "body" && !entry.deleted).map((entry) => entry.data as Body)} />
               </Suspense>
             ) : page === "history" ? (
               <HistoryPage />
@@ -1252,7 +1272,8 @@ function workoutMessage(s: Session, entries: Entry[]) {
     ],
     s.date,
   );
-  return `🏋️ อัปเดตเวท ${dateLabel(s.date)} (${lines.length} ท่า)\n${lines.join("\n")}${s.note.trim() ? `\n\n${s.note.trim()}` : ""}`;
+  const seconds = workoutSeconds(s);
+  return `🏋️ อัปเดตเวท ${dateLabel(s.date)} (${lines.length} ท่า)\n${seconds === undefined ? "" : `เวลาฝึก ${timeInput(seconds)}\n`}${lines.join("\n")}${s.note.trim() ? `\n\n${s.note.trim()}` : ""}`;
 }
 /** The same exercise at another gym, reusing an existing machine there if one appeared meanwhile. */
 async function createMachineAtGym(source: Entry, gym: string, file?: File) {
@@ -1285,6 +1306,14 @@ async function createMachineAtGym(source: Entry, gym: string, file?: File) {
 }
 
 /** A program's exercises at one gym: the machine there for each, and the ones that have none. */
+function portableExercise(entry: Entry, catalog?: CatalogItem[] | null) {
+  return portableMachine(entry.id, entry.data, catalog?.find((item) => item.id === catalogIdOf(entry.data))?.equipment);
+}
+
+function portableKey(entry: Entry) {
+  return catalogIdOf(entry.data) ?? exerciseKey(entry.data);
+}
+
 function routineAtGym(entries: Entry[], machineIds: string[], gym: string) {
   const active = entries.filter((e) => e.kind === "machine" && !e.deleted && !e.data.archived && !isPendingMachine(e));
   const picked: { from: string; id: string }[] = [];
@@ -1292,7 +1321,7 @@ function routineAtGym(entries: Entry[], machineIds: string[], gym: string) {
   for (const from of machineIds) {
     const own = entries.find((e) => e.id === from && e.kind === "machine");
     if (!own) { gaps.push({ from, name: "ท่าที่ไม่พบในเครื่องนี้", reason: "unknown" }); continue; }
-    const here = own.data.gym === gym && active.includes(own) ? own :
+    const here = (own.data.gym === gym || portableExercise(own)) && active.includes(own) ? own :
       active.find((e) => e.data.gym === gym && exerciseKey(e.data) === exerciseKey(own.data));
     if (here) { if (!picked.some((p) => p.id === here.id)) picked.push({ from, id: here.id }); continue; }
     const retired = own.deleted || own.data.archived;
@@ -1310,10 +1339,12 @@ function MissingGymMachines({
   query?: string;
 }) {
   const { run } = useData();
+  const catalog = useCatalog();
   const creating = useRef(false);
   const available = entries.filter((entry) => entry.kind === "machine" && !entry.deleted && !entry.data.archived && !isPendingMachine(entry));
   const local = new Set(available.filter((entry) => entry.data.gym === gym).map((entry) => exerciseKey(entry.data)));
   const missing = exerciseCards(entries, available.filter((entry) =>
+    !portableExercise(entry, catalog) &&
     !local.has(exerciseKey(entry.data)) &&
     [entry.data.name, entry.data.thai, ...(entry.data.aliases ?? [])].join(" ").toLowerCase().includes(query.toLowerCase()),
   ));
@@ -1366,6 +1397,10 @@ function MachinePicker({
   const { entries } = useData(),
     [query, setQuery] = useState(""),
     [create, setCreate] = useState(false);
+  const catalog = useCatalog();
+  const portableSelected = new Set(entries.filter((entry) => entry.kind === "machine" &&
+    excluded.includes(entry.id) && portableExercise(entry, catalog)).map(portableKey));
+  const portableShown = new Set<string>();
   return (
     <Modal title="เพิ่มท่า" close={close}>
       <div className="form">
@@ -1382,18 +1417,25 @@ function MachinePicker({
               !e.deleted &&
               !e.data.archived &&
               !isPendingMachine(e) &&
-              (!gym || e.data.gym === gym) &&
+              (!gym || e.data.gym === gym || portableExercise(e, catalog)) &&
               !excluded.includes(e.id) &&
               `${e.data.name} ${e.data.thai}`
                 .toLowerCase()
                 .includes(query.toLowerCase()),
           )
+          .filter((entry) => {
+            if (!portableExercise(entry, catalog)) return true;
+            const key = portableKey(entry);
+            if (portableSelected.has(key) || portableShown.has(key)) return false;
+            portableShown.add(key);
+            return true;
+          })
           .map((e) => (
             <button key={e.id} className="select-row" onClick={() => choose(e)}>
               <span>
                 {e.data.name}
                 <small>
-                  {[gymName(entries, e.data.gym), e.data.label, e.data.thai].filter(Boolean).join(" · ")}
+                  {[portableExercise(e, catalog) ? "เล่นได้ทุกที่" : gymName(entries, e.data.gym), e.data.label, e.data.thai].filter(Boolean).join(" · ")}
                 </small>
               </span>
               <Plus size={17} />
@@ -1670,9 +1712,18 @@ function variantLabel(entries: Entry[], variant: Entry, all: Entry[]) {
  * Setup and how-to belong to the exercise, not to one gym's machine. Different texts from older
  * records are kept, each led by its gym tag, until someone saves one shared text.
  */
-function sharedNote(entries: Entry[], machine: Entry, field: "setup" | "cues") {
+function sharedNote(entries: Entry[], machine: Entry, field: "setup" | "cues", catalog?: CatalogItem[] | null) {
   const parts = exerciseVariants(entries, machine)
-    .map((v) => ({ gym: gymsFor(entries).find((g) => g.id === v.data.gym)?.shortCode || gymName(entries, v.data.gym), text: String(v.data[field] ?? "").trim() }))
+    .map((v) => {
+      let value = String(v.data[field] ?? "").trim();
+      if (field === "cues" && v.data.howToMerged) {
+        const item = catalog?.find((candidate) => candidate.id === catalogIdOf(v.data));
+        const library = item ? catalogHowToText(item) : "";
+        if (library && (value === library || value.endsWith(`\n${library}`)))
+          value = value.slice(0, -library.length).trim();
+      }
+      return { gym: gymsFor(entries).find((g) => g.id === v.data.gym)?.shortCode || gymName(entries, v.data.gym), text: value };
+    })
     .filter((p) => p.text);
   const texts = [...new Set(parts.map((p) => p.text))];
   if (texts.length <= 1) return texts[0] ?? "";
@@ -1683,15 +1734,9 @@ async function saveSharedNote(entries: Entry[], machine: Entry, field: "setup" |
     if (String(v.data[field] ?? "") !== text || (field === "cues" && !v.data.howToMerged))
       await save("machine", { ...v.data, [field]: text, ...(field === "cues" && { howToMerged: true }) }, v.id);
 }
-/** Writes the library steps into each exercise's single how-to field once, so editing changes all of it. */
-async function mergeLibraryHowTo(items: CatalogItem[]) {
-  const all = await allEntries();
-  const machines = all.filter((e) => e.kind === "machine" && !e.deleted && !e.data.howToMerged);
-  for (const machine of machines) {
-    const item = items.find((i) => i.id === catalogIdOf(machine.data));
-    const cues = mergedHowTo(String(machine.data.cues ?? ""), item);
-    await save("machine", { ...machine.data, cues, howToMerged: true }, machine.id);
-  }
+function LibraryHowTo({ item }: { item?: CatalogItem }) {
+  if (!item) return null;
+  return <details><summary>วิธีทำละเอียดจากคลังสากล</summary><p className="preserve">{catalogHowToText(item)}</p></details>;
 }
 
 type GalleryItem = { key: string; photoId?: string; src?: string; label: string; machineId: string };
@@ -1973,6 +2018,7 @@ function MachineDetail({ id, close, selectMachine }: {
     [showAll, setShowAll] = useState(false),
     [session, setSession] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
+  const howToCatalog = useCatalog();
   const [editor, setEditor] = useState<{ name: string; at: string } | null>(null);
   const cloudVersion = e?.version ?? 0;
   useEffect(() => {
@@ -1992,6 +2038,7 @@ function MachineDetail({ id, close, selectMachine }: {
   }, [id, guide, hasBundledPhotos]);
   if (!e) return null;
   const m = e.data as Machine;
+  const portable = portableExercise(e, howToCatalog);
   const history = machineHistory(entries, id),
     last = latestExercise(entries, id, today()),
     best = bestSet(entries, id),
@@ -2001,7 +2048,6 @@ function MachineDetail({ id, close, selectMachine }: {
           x.kind === "session" &&
           !x.deleted &&
           x.data.status === "draft" &&
-          sessionGyms(entries, x.data).every((gym) => gym === m.gym) &&
           x.data.date === today(),
       )
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
@@ -2049,10 +2095,14 @@ function MachineDetail({ id, close, selectMachine }: {
       try {
         if (draft) {
           const d = draft.data as Session;
-          if (!d.exercises.some((x) => x.machineId === id))
+          if (!d.exercises.some((x) => {
+            if (x.machineId === id) return true;
+            const existing = entries.find((item) => item.kind === "machine" && item.id === x.machineId);
+            return existing && portableExercise(e, howToCatalog) && portableKey(existing) === portableKey(e);
+          }))
             await save(
               "session",
-              { ...d, gym: m.gym, exercises: [...d.exercises, exerciseFor(e, entries, d.date, draft.id)] },
+              { ...d, exercises: [...d.exercises, exerciseFor(e, entries, d.date, draft.id)] },
               draft.id,
             );
           await refresh();
@@ -2071,7 +2121,7 @@ function MachineDetail({ id, close, selectMachine }: {
     });
   return (
     <Modal title={m.name} close={close}>
-      <div className="chips" aria-label="เลือกเครื่อง">
+      {!portable && <div className="chips" aria-label="เลือกเครื่อง">
         {variants.map((variant) => (
           <button key={variant.id} className={variant.id === id ? "selected" : ""}
             aria-pressed={variant.id === id} onClick={() => selectMachine(variant.id)}>
@@ -2079,12 +2129,12 @@ function MachineDetail({ id, close, selectMachine }: {
           </button>
         ))}
         <button className="edit-only" onClick={() => setAddVariant(true)}>เพิ่มเครื่องของท่านี้</button>
-      </div>
+      </div>}
       <Gallery items={gallery} shown={shownKey} show={setPreviewId} alt={m.name} />
       <div className="detail-body" ref={body}>
         <div className="focus-title">
           <small>
-            {gymName(entries, m.gym)} · {categoryLabel(categoryOf(m))} · {loadLabel(m.loadMode)}
+            {portable ? "เล่นได้ทุกที่" : gymName(entries, m.gym)} · {categoryLabel(categoryOf(m))} · {loadLabel(m.loadMode)}
           </small>
           <h3>{m.name}</h3>
           {m.thai && <p className="muted">{m.thai}</p>}
@@ -2134,11 +2184,12 @@ function MachineDetail({ id, close, selectMachine }: {
         </div>
         <div>
           <h4>วิธีเล่น</h4>
-          <p className="preserve">{sharedNote(entries, e, "cues") || "ยังไม่มีบันทึก"}</p>
+          <p className="preserve">{sharedNote(entries, e, "cues", howToCatalog) || "ยังไม่มีบันทึก"}</p>
           {exerciseDemoLink(m.name) && (
             <a className="text-button" href={exerciseDemoLink(m.name)} target="_blank" rel="noreferrer">ดูตัวอย่างท่า</a>
           )}
         </div>
+        <LibraryHowTo item={howToCatalog?.find((item) => item.id === catalogIdOf(m))} />
         <div>
           <h4>รูปเครื่อง</h4>
           <p className="muted edit-only">วางรูปที่คัดลอกไว้เพื่อเพิ่มรูปได้</p>
@@ -2210,8 +2261,8 @@ function MachineDetail({ id, close, selectMachine }: {
           {history.length ? (
             <div className="machine-history">
               {(showAll ? history : history.slice(0, 5)).map((h) => (
-                <div key={h.entry.id}>
-                  <span>{dateLabel(h.entry.data.date)}</span>
+                <div key={`${h.entry.id}/${h.exercise.machineId}`}>
+                  <span>{dateLabel(h.entry.data.date)}{portable && h.entry.data.gym && ` · ${gymName(entries, h.entry.data.gym)}`}</span>
                   <strong>
                     {h.exercise.sets
                       .filter((s) => s.done)
@@ -2338,27 +2389,21 @@ function MachineForm({
   fixedGym?: string;
   defaultGym?: string;
 }) {
-  const { run, entries } = useData(),
+  const { run, entries, memberName } = useData(),
     m = entry?.data as Machine | undefined;
   const gyms = gymsFor(entries).filter((gym) => !gym.archived || gym.id === m?.gym);
   const [name, setName] = useState(m?.name ?? variantOf?.data.name ?? initialName ?? "");
   const [match, setMatch] = useState<Entry | null>(variantOf ?? null);
   const [distinct, setDistinct] = useState(false);
   const base = m ?? (variantOf?.data as Machine | undefined);
-  const [muscles, setMuscles] = useState<Machine["trains"]>(base?.trains ?? base?.muscles);
+  const [levels, setLevels] = useState<MuscleParticipation | undefined>();
+  const [resetLevels, setResetLevels] = useState(false);
   const auto = { name, group: base?.group ?? "", catalogId: base?.catalogId };
-  const shownMuscles = muscles ? musclesFor({ ...auto, trains: muscles }) : musclesFor(auto);
+  const shownLevels = levels ?? muscleParticipation(resetLevels ? auto : { ...base, ...auto });
   const [category, setCategory] = useState(base ? categoryOf(base) as string : "");
-  const automatic = categoryOf({ ...auto, trains: muscles });
+  const automatic = categoryOf(auto);
   const catalog = useCatalog();
   const linked = catalogIdOf(base);
-  const cycleMuscle = (muscle: string) => {
-    const primary = shownMuscles.primary.filter((item) => item !== muscle) as string[];
-    const secondary = shownMuscles.secondary.filter((item) => item !== muscle) as string[];
-    if ((shownMuscles.primary as string[]).includes(muscle)) secondary.push(muscle);
-    else if (!(shownMuscles.secondary as string[]).includes(muscle)) primary.push(muscle);
-    setMuscles({ primary, secondary });
-  };
   const suggestions = entry ? [] : exerciseCards(entries, entries.filter((e) =>
     e.kind === "machine" && !e.deleted && !isPendingMachine(e) &&
     [e.data.name, e.data.thai, ...(e.data.aliases ?? [])].some((alias) => alias && similarExerciseName(name, alias)),
@@ -2397,9 +2442,11 @@ function MachineForm({
                 setup: f.get("setup"),
                 cues: f.get("cues"),
                 loadMode: f.get("loadMode"),
-                muscles: undefined,
-                trains: muscles?.primary.length || muscles?.secondary.length
-                  ? { primary: shownMuscles.primary, secondary: shownMuscles.secondary } : undefined,
+                muscles: resetLevels ? undefined : base?.muscles,
+                trains: resetLevels ? undefined : base?.trains,
+                muscleOverride: levels
+                  ? { levels, editedBy: memberName || "บัญชีนี้", editedAt: new Date().toISOString() }
+                  : resetLevels ? undefined : base?.muscleOverride,
               },
               entry?.id,
             );
@@ -2469,17 +2516,24 @@ function MachineForm({
           </select>
         </Field>
         <details>
-          <summary>กล้ามเนื้อที่ได้: {muscleText([...shownMuscles.primary, ...shownMuscles.secondary] as typeof muscleIds) || "ยังไม่ระบุ"}</summary>
-          <p className="muted">แตะเพื่อสลับ ไม่ใช้ → เน้น → ช่วย</p>
-          <div className="chips">
-            {muscleIds.map((muscle) => {
-              const role = (shownMuscles.primary as string[]).includes(muscle) ? "เน้น" :
-                (shownMuscles.secondary as string[]).includes(muscle) ? "ช่วย" : "";
-              return <button type="button" key={muscle} className={role ? "selected" : ""} aria-pressed={!!role}
-                onClick={() => cycleMuscle(muscle)}>{muscleLabels[muscle]}{role && ` · ${role}`}</button>;
-            })}
+          <summary>กล้ามเนื้อที่ได้</summary>
+          {!levels && !resetLevels && base?.muscleOverride && <p className="muted">แก้โดย {base.muscleOverride.editedBy} · {dateLabel(today(new Date(base.muscleOverride.editedAt)))}</p>}
+          <div className="form-grid">
+            {muscleIds.map((muscle) => <Field key={muscle} label={muscleLabels[muscle]}>
+              <select value={shownLevels[muscle] ?? ""} onChange={(event) => {
+                const value = event.target.value as MuscleLevel | "";
+                const next = { ...shownLevels };
+                if (value) next[muscle] = value;
+                else delete next[muscle];
+                setLevels(next);
+              }}>
+                <option value="">ไม่ระบุ</option>
+                {muscleLevels.map((level) => <option key={level} value={level}>{muscleLevelLabels[level]}</option>)}
+              </select>
+            </Field>)}
           </div>
-          {muscles && <button type="button" className="text-button" onClick={() => setMuscles(undefined)}>กลับไปใช้ค่าอัตโนมัติ</button>}
+          {(levels || !resetLevels && (base?.muscleOverride || base?.trains || base?.muscles)) &&
+            <button type="button" className="text-button" onClick={() => { setResetLevels(true); setLevels(undefined); }}>คืนค่าตามคลัง</button>}
         </details>
         <Field label="การตั้งเบาะ / เครื่อง">
           <textarea name="setup" defaultValue={m?.setup} />
@@ -2931,7 +2985,7 @@ function RestTimer({ sessionId }: { sessionId: string }) {
     </div>
   );
 }
-function CardioPage({ openReport = false }: { openReport?: boolean }) {
+function CardioPage({ openReport = false, nutritionUser }: { openReport?: boolean; nutritionUser?: string | null }) {
   const { entries, notify, run, copy: copyOut } = useData(),
     [storedWeek, setWeek] = useRememberedView("cardio-week", weekOf(today())),
     [date, setDate] = useState(today()),
@@ -2939,6 +2993,18 @@ function CardioPage({ openReport = false }: { openReport?: boolean }) {
     [withWeights, setWithWeights] = useState(true),
     [editId, setEditId] = useRememberedView("cardio-edit"),
     [copy, setCopy] = useState(openReport);
+  const [withNutrition, setWithNutrition] = useState(false);
+  const [nutritionText, setNutritionText] = useState("");
+  useEffect(() => {
+    let active = true;
+    setNutritionText("");
+    if (copy && withNutrition && nutritionUser) void nutritionReport(nutritionUser, date).then((value) => {
+      if (active) setNutritionText(value);
+    }).catch(() => {
+      if (active) notify("เปิดสรุปโภชนาการไม่ได้");
+    });
+    return () => { active = false; };
+  }, [copy, withNutrition, nutritionUser, date]);
   const week = storedWeek ?? weekOf(today());
   const edit = editId === "new" ? null :
     entries.find((e) => e.id === editId && e.kind === "cardio" && !e.deleted);
@@ -2976,7 +3042,7 @@ function CardioPage({ openReport = false }: { openReport?: boolean }) {
     goal,
     false,
     withWeights,
-  );
+  ) + (nutritionText ? `\n\n${nutritionText}` : "");
   const mix = cardioMix(logs, goal * 60);
   return (
     <>
@@ -3151,6 +3217,10 @@ function CardioPage({ openReport = false }: { openReport?: boolean }) {
               />
               ใส่สรุปท่าเวทของวันนั้นด้วย
             </label>
+            {nutritionUser && <label className="check-label">
+              <input type="checkbox" checked={withNutrition} onChange={(event) => setWithNutrition(event.target.checked)} />
+              ใส่สรุปโภชนาการของวันนั้นด้วย
+            </label>}
             <textarea
               className="coach-text"
               aria-label="ข้อความส่งเทรนเนอร์"
@@ -3840,6 +3910,25 @@ export function BodyForm({
             const enteredUrl = String(f.get("reportUrl") ?? "").trim();
             const url = reportUrl(enteredUrl);
             if (enteredUrl && !url) throw Error("กรอกลิงก์เอกสารที่ขึ้นต้นด้วย HTTPS");
+            const inBody: Record<string, number | string> = {};
+            for (const [key] of inBodyNumbers) {
+              const value = number(f.get(key));
+              if (value !== null) inBody[key] = value;
+            }
+            for (const key of ["balanceUpper", "balanceLower", "balanceUpperLower"]) {
+              const value = String(f.get(key) ?? "").trim();
+              if (value) inBody[key] = value;
+            }
+            const segments: NonNullable<Body["segments"]> = {};
+            for (const [segment] of inBodySegments) {
+              const values: Record<string, number | string> = {};
+              for (const [key] of segmentFields) {
+                const raw = f.get(`${segment}-${key}`);
+                const value = key.endsWith("Status") ? String(raw ?? "").trim() : number(raw);
+                if (value !== null && value !== "") values[key] = value;
+              }
+              if (Object.keys(values).length) segments[segment] = values;
+            }
             const data: Body = {
               ...entry?.data,
               date: String(f.get("date")),
@@ -3847,6 +3936,11 @@ export function BodyForm({
               waist: number(f.get("waist")),
               fat: number(f.get("fat")),
               smm: number(f.get("smm")),
+              device: String(f.get("device") ?? "").trim() || undefined,
+              measuredAt: String(f.get("measuredAt") ?? "") || undefined,
+              bmi: typeof inBody.bmi === "number" ? inBody.bmi : undefined,
+              inBody,
+              segments,
               note: String(f.get("note")),
               reportUrl: url,
               photoId,
@@ -3854,7 +3948,7 @@ export function BodyForm({
             if (
               [data.weight, data.waist, data.fat, data.smm].every(
                 (v) => v === null,
-              ) && !url && !photoId
+              ) && !Object.keys(inBody).length && !Object.keys(segments).length && !url && !photoId
             )
               throw Error("กรอกผลวัดอย่างน้อยหนึ่งค่า หรือแนบเอกสาร");
             await save("body", data, entry?.id);
@@ -3901,6 +3995,26 @@ export function BodyForm({
             </Field>
           ))}
         </div>
+        <details>
+          <summary>ข้อมูลเพิ่มเติมจากใบผล InBody</summary>
+          <div className="form-grid">
+            <Field label="อุปกรณ์วัด"><input name="device" defaultValue={draft.initial.device ?? entry?.data.device ?? ""} /></Field>
+            <Field label="เวลาที่วัด"><input name="measuredAt" type="time" defaultValue={draft.initial.measuredAt ?? entry?.data.measuredAt ?? ""} /></Field>
+            {inBodyNumbers.map(([key, label, unit]) => <Field key={key} label={[label, unit].filter(Boolean).join(" · ")}>
+              <input name={key} type="number" step="any" defaultValue={draft.initial[key] ?? entry?.data.inBody?.[key] ?? entry?.data[key] ?? ""} />
+            </Field>)}
+            {([["balanceUpper", "สมดุลร่างกายส่วนบน"], ["balanceLower", "สมดุลร่างกายส่วนล่าง"], ["balanceUpperLower", "สมดุลส่วนบนกับส่วนล่าง"]] as const)
+              .map(([key, label]) => <Field key={key} label={label}><input name={key} defaultValue={draft.initial[key] ?? entry?.data.inBody?.[key] ?? ""} /></Field>)}
+          </div>
+          {inBodySegments.map(([segment, label]) => <details key={segment}>
+            <summary>{label}</summary>
+            <div className="form-grid">{segmentFields.map(([key, title]) => {
+              const name = `${segment}-${key}`;
+              return <Field key={key} label={title}><input name={name} type={key.endsWith("Status") ? "text" : "number"} step="any"
+                defaultValue={draft.initial[name] ?? entry?.data.segments?.[segment]?.[key] ?? ""} /></Field>;
+            })}</div>
+          </details>)}
+        </details>
         <Field label="วิธีวัด / หมายเหตุ">
           <textarea
             name="note"
@@ -4308,6 +4422,7 @@ function SettingsPage({
     [future, setFuture] = useState(0),
     [user, setUser] = useState(""),
     [configOpen, setConfigOpen] = useState(false);
+  const [reviewAssisted, setReviewAssisted] = useState(false);
   const settings = entries.find((e) => e.id === "settings-main")?.data ?? {},
     conflicts = entries.filter((e) => e.conflict);
   useEffect(() => {
@@ -4479,6 +4594,20 @@ function SettingsPage({
       </section>
       {showOwnerSettings && <><section className="panel">
         <h2>สำรองข้อมูล</h2>
+        <details open={reviewAssisted} onToggle={(event) => setReviewAssisted(event.currentTarget.open)}>
+          <summary>ตรวจผลแรงช่วยเก่า</summary>
+          {reviewAssisted && (() => {
+            const changes = assistedHistoryChanges(entries);
+            return <>
+              <p>{changes.length} การฝึก · {changes.filter((change) => change.hasBodyweight).length} การฝึกมีน้ำหนักตัวสำหรับคำนวณ</p>
+              <button type="button" className="secondary" disabled={!changes.length} onClick={() => run(async () => {
+                download(await exportBackup(), `lilly-before-assist-${today()}.zip`);
+                await applyAssistedHistory(changes);
+                setReviewAssisted(false);
+              }, "สำรองข้อมูลและปรับผลแรงช่วยแล้ว")}>สำรอง ZIP และปรับผลแรงช่วย</button>
+            </>;
+          })()}
+        </details>
         <p className="muted">
           ZIP รวมข้อมูลและรูปทั้งหมด · CSV สำหรับเปิดใน Excel / Google Sheets
         </p>
@@ -4961,7 +5090,8 @@ function SessionEditorForm({
   }
   useEffect(() => {
     if (s.status !== "draft" || !s.startedAt) return;
-    const t = setInterval(() => setClock(Date.now()), 15000);
+    setClock(Date.now());
+    const t = setInterval(() => setClock(Date.now()), 1000);
     return () => clearInterval(t);
   }, [s.status, s.startedAt]);
   const toggleSet = (i: number, j: number) => {
@@ -5051,16 +5181,16 @@ function SessionEditorForm({
       </div>
     </Modal>
   );
-  const minutes = s.startedAt && s.status === "draft" ? Math.floor((clock - Date.parse(s.startedAt)) / 60000) : undefined;
+  const seconds = s.status === "draft" ? workoutSeconds(s, clock) : undefined;
   return (
     <Modal title={x ? (m?.name ?? "เครื่อง") : s.title || "การฝึก"} close={keep}>
       <div className="form" ref={scroller}>
         {s.status === "draft" && !timerIds.length && (
           <div className="workout-bar">
             <dl className="workout-numbers">
-              {minutes !== undefined && minutes >= 0 && minutes <= 360 && <div><dt>เวลา</dt><dd>{minutes} นาที</dd></div>}
-              <div><dt>เซต</dt><dd>{sessionSets(s)}</dd></div>
-              <div><dt>ปริมาณ</dt><dd>{kg(sessionVolume(s))}</dd></div>
+              {seconds !== undefined && <div><dt>เวลา</dt><dd>{timeInput(seconds)}</dd></div>}
+              <div><dt>เซตรวม</dt><dd>{sessionSets(s)}</dd></div>
+              <div><dt>ปริมาณรวม</dt><dd>{kg(sessionVolume(s))}</dd></div>
             </dl>
             <RestTimer key={id} sessionId={id} />
           </div>
@@ -5441,12 +5571,6 @@ function ExerciseFocus({
   const own = entries.find((e) => e.id === x.machineId && e.kind === "machine");
   const [inputMode, setInputMode] = useState<LoadInput>(() => loadInputFor(x, own?.data as Machine | undefined));
   const catalog = useCatalog();
-  // One field for the how-to: the owner's notes and the library steps together, edited as a whole.
-  const howToText = (machine: Entry) => {
-    const shared = sharedNote(entries, machine, "cues");
-    if (exerciseVariants(entries, machine).some((v) => v.data.howToMerged)) return shared;
-    return mergedHowTo(shared, catalog?.find((item) => item.id === catalogIdOf(machine.data)));
-  };
   const m = own?.data as Machine | undefined;
   const last = latestExercise(entries, x.machineId, date || today(), sessionId),
     best = bestSet(
@@ -5523,7 +5647,7 @@ function ExerciseFocus({
           ผลที่รายงาน · ไม่ทราบจำนวนเซตจริง แถวนี้ไม่ใช่จำนวนเซตที่เล่น
         </div>
       )}
-      {reference && (
+      {reference && !(own && portableExercise(own, catalog)) && (
         <p className="muted">
           อ้างอิง: {reference.gym} · {reference.result.exercise!.sets.filter((set) => set.done)
             .map((set) => formatSet(set, reference.result.exercise!.loadMode)).join(" / ")}
@@ -5586,10 +5710,11 @@ function ExerciseFocus({
           if (own) await saveSharedNote(entries, own, "setup", setup);
         }} />
       <div className="how-to merged">
-        <ReadEdit label="วิธีเล่น" value={own ? howToText(own) : ""} empty="ยังไม่ได้เขียนวิธีเล่น" multiline
+        <ReadEdit label="วิธีเล่น" value={own ? sharedNote(entries, own, "cues", catalog) : ""} empty="ยังไม่ได้เขียนวิธีเล่น" multiline
           placeholder="ขั้นตอน / จุดที่ต้องระวัง / สิ่งที่โค้ชแนะนำ"
           save={own ? (cues) => saveSharedNote(entries, own, "cues", cues) : undefined} />
       </div>
+      <LibraryHowTo item={m ? catalog?.find((item) => item.id === catalogIdOf(m)) : undefined} />
       {m && !isStretch(x.machineId) && <section>
         <h4>ท่านี้ได้อะไร</h4>
         <ExerciseMuscleMap machine={m} />
