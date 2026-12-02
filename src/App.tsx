@@ -1662,14 +1662,22 @@ function machineVariants(entries: Entry[], machine: Machine, includeCatalog = fa
   return includeCatalog ? withoutDuplicateJettCards(variants) : variants;
 }
 
+function machineAnatomy(m: Machine) {
+  const catalogId = catalogIdOf(m);
+  const guide = anatomyGuideFor(catalogId);
+  const mode = m.anatomyPhoto?.catalogId === catalogId ? m.anatomyPhoto?.mode : undefined;
+  return { catalogId, guide, mode, visible: mode === "hidden" ? undefined : guide };
+}
+
 function MachineCover({ entry, entries }: { entry: Entry; entries: Entry[] }) {
   const m = entry.data as Machine;
   const { main, photos } = machinePhotoIds(entries, entry.id, m);
-  const anatomy = anatomyGuideFor(catalogIdOf(m));
-  const coverPhoto = anatomy && main?.startsWith("guide-photo-")
+  const { guide: anatomy, visible, mode } = machineAnatomy(m);
+  const coverPhoto = mode === "primary" && visible ? undefined : anatomy && main?.startsWith("guide-photo-")
     ? photos.find((photo) => !photo.id.startsWith("guide-photo-"))?.id : main;
-  if (anatomy) return coverPhoto ? <Photo id={coverPhoto} alt={m.name} lazy /> :
-    <img loading="lazy" src={anatomyImageUrl(anatomy.file)} alt={anatomy.description} />;
+  if (anatomy) return !coverPhoto && visible ?
+    <img loading="lazy" src={anatomyImageUrl(visible.file)} alt={visible.description} /> :
+    <Photo id={coverPhoto} alt={m.name} lazy />;
   const guide = m.gym === homeGym ? exerciseGuide(m.name) : undefined;
   const frame = guide ? exerciseGuideFrames(guide)[0] : 0;
   const replaced = !!guide && !!coverPhoto?.startsWith(`guide-photo-${entry.id}-`) &&
@@ -1685,11 +1693,15 @@ function MachinePhoto({ id }: { id: string }) {
   const entry = entries.find((e) => e.id === id && e.kind === "machine");
   if (!entry) return <Photo alt="เครื่อง" />;
   const { main, photos } = machinePhotoIds(entries, id, entry.data);
-  const anatomy = anatomyGuideFor(catalogIdOf(entry.data));
+  const { guide: anatomy, visible, mode } = machineAnatomy(entry.data);
   if (anatomy) {
     const realPhoto = main?.startsWith("guide-photo-") ? photos.find((photo) => !photo.id.startsWith("guide-photo-"))?.id : main;
-    return realPhoto ? <Photo id={realPhoto} alt={entry.data.name} /> :
-      <img loading="lazy" src={anatomyImageUrl(anatomy.file)} alt={anatomy.description} />;
+    return <>
+      {realPhoto && mode !== "primary" && <Photo id={realPhoto} alt={entry.data.name} />}
+      {visible && <img loading="lazy" src={anatomyImageUrl(visible.file)} alt={visible.description} />}
+      {realPhoto && mode === "primary" && <Photo id={realPhoto} alt={entry.data.name} />}
+      {!realPhoto && !visible && <Photo alt={entry.data.name} />}
+    </>;
   }
   const guide = entry.data.gym === homeGym && (!main || main.startsWith("guide-photo-")) ? exerciseGuide(entry.data.name) : undefined;
   return guide ? <>{exerciseGuideFrames(guide).map((frame) => (
@@ -1751,7 +1763,7 @@ function exerciseGallery(entries: Entry[], id: string): GalleryItem[] {
   const own = entries.find((e) => e.id === id && e.kind === "machine");
   if (!own) return [];
   const variants = exerciseVariants(entries, own);
-  const anatomy = anatomyGuideFor(catalogIdOf(own.data));
+  const { guide: anatomy, visible: visibleAnatomy } = machineAnatomy(own.data);
   const mine: GalleryItem[] = [], guides: GalleryItem[] = [], others: GalleryItem[] = [];
   for (const v of [own, ...variants.filter((x) => x.id !== id)]) {
     const guide = !anatomy && v.data.gym !== "Jett" ? exerciseGuide(v.data.name) : undefined;
@@ -1773,9 +1785,9 @@ function exerciseGallery(entries: Entry[], id: string): GalleryItem[] {
         guides.push({ key: `guide:${guide}:${frame}`, src: `${import.meta.env.BASE_URL}exercise-guides/${guide}/${frame}.jpg`,
           label: "ภาพประกอบ", machineId: v.id });
   }
-  if (anatomy) guides.push({
-    key: `anatomy:${anatomy.file}`, src: anatomyImageUrl(anatomy.file),
-    label: anatomy.label ?? "ภาพสาธิตท่า", machineId: id,
+  if (visibleAnatomy) guides.push({
+    key: `anatomy:${visibleAnatomy.file}`, src: anatomyImageUrl(visibleAnatomy.file),
+    label: visibleAnatomy.label ?? "ภาพสาธิตท่า", machineId: id,
   });
   const seen = new Set<string>();
   return [...mine, ...guides, ...others].filter((item) => !seen.has(item.key) && seen.add(item.key));
@@ -2060,9 +2072,14 @@ function MachineDetail({ id, close, selectMachine }: {
   const variants = exerciseVariants(entries, e);
   // All gyms' pictures in one row; the buttons below act on a picture of this machine only.
   const gallery = exerciseGallery(entries, id);
+  const anatomy = machineAnatomy(m);
+  const anatomyItem = gallery.find((item) => item.key.startsWith("anatomy:"));
+  const primaryKey = (anatomy.mode === "primary" ? anatomyItem?.key : undefined) ??
+    (mainPhoto ? gallery.find((item) => item.photoId === mainPhoto)?.key : anatomyItem?.key);
   const shownKey = gallery.find((g) => g.key === previewId)?.key ??
-    gallery.find((g) => !!g.photoId && g.photoId === mainPhoto)?.key ?? gallery[0]?.key;
+    primaryKey ?? gallery[0]?.key;
   const shownItem = gallery.find((g) => g.key === shownKey);
+  const showingAnatomy = !!anatomyItem && shownItem?.key === anatomyItem.key;
   const shown = shownItem?.machineId === id ? shownItem.photoId : undefined;
   const photoIndex = photos.findIndex((p) => p.id === shown);
   const photoTargets = entries.filter((item) => item.kind === "machine" && !item.deleted && !item.data.archived && item.id !== id);
@@ -2075,7 +2092,11 @@ function MachineDetail({ id, close, selectMachine }: {
     );
     if (old && !old.data.machineId)
       await save("photo", { ...old.data, machineId: id }, old.id);
-    await save("machine", { ...m, photoId }, id);
+    await save("machine", { ...m, photoId, anatomyPhoto: anatomy.mode === "primary" ? undefined : m.anatomyPhoto }, id);
+  }
+  async function setAnatomyMode(mode?: "primary" | "hidden") {
+    if (!anatomy.catalogId) return;
+    await save("machine", { ...m, anatomyPhoto: mode ? { catalogId: anatomy.catalogId, mode } : undefined }, id);
   }
   async function upload(file?: File) {
     if (!file) return;
@@ -2200,14 +2221,14 @@ function MachineDetail({ id, close, selectMachine }: {
             {gallery.map((g) => (
               <button
                 key={g.key}
-                className={!!g.photoId && g.photoId === mainPhoto ? "main" : ""}
-                aria-label={!!g.photoId && g.photoId === mainPhoto ? "รูปหลัก" :
+                className={g.key === primaryKey ? "main" : ""}
+                aria-label={g.key === primaryKey ? "รูปหลัก" :
                   g.photoId && g.machineId === id ? "เปิดรูปเครื่อง" : `เปิดรูป ${g.label}`}
                 aria-pressed={g.key === shownKey}
                 onClick={() => setPreviewId(g.key)}
               >
                 {g.src ? <img src={g.src} alt={g.label} /> : <Photo id={g.photoId} alt={g.label} />}
-                <span>{!!g.photoId && g.photoId === mainPhoto ? "รูปหลัก" : g.label}</span>
+                <span>{g.key === primaryKey ? "รูปหลัก" : g.label}</span>
               </button>
             ))}
             <label className="photo-add">
@@ -2240,7 +2261,7 @@ function MachineDetail({ id, close, selectMachine }: {
           </div>
           {shown && photoIndex >= 0 && (
             <div className="upload-row edit-only">
-              {shown !== mainPhoto && <button className="secondary" onClick={() =>
+              {shownKey !== primaryKey && <button className="secondary" onClick={() =>
                 run(() => setMainPhoto(shown), "ตั้งรูปหลักแล้ว")}>ใช้รูปที่เปิดเป็นรูปหลัก</button>}
               <button className="text-button" onClick={() => setConfirmPhotoTrash(true)}>ลบรูปที่เปิด</button>
               {photos[photoIndex].data.machineId === id && !shown.startsWith("photo-") && (
@@ -2257,6 +2278,16 @@ function MachineDetail({ id, close, selectMachine }: {
                 </>
               )}
             </div>
+          )}
+          {showingAnatomy && (
+            <div className="upload-row edit-only">
+              {shownKey !== primaryKey && <button className="secondary" onClick={() =>
+                run(() => setAnatomyMode("primary"), "ตั้งรูปหลักแล้ว")}>ใช้รูปที่เปิดเป็นรูปหลัก</button>}
+              <button className="text-button" onClick={() => setConfirmPhotoTrash(true)}>ลบรูปที่เปิด</button>
+            </div>
+          )}
+          {anatomy.mode === "hidden" && anatomy.guide && (
+            <button className="secondary edit-only" onClick={() => run(() => setAnatomyMode(), "เพิ่มภาพสาธิตกลับแล้ว")}>เพิ่มภาพสาธิตกลับ</button>
           )}
         </div>
         <div>
@@ -2326,15 +2357,16 @@ function MachineDetail({ id, close, selectMachine }: {
       {edit && (
         <MachineForm entry={e} close={() => setEdit(false)} onDeleted={close} />
       )}
-      {confirmPhotoTrash && shown && (
+      {confirmPhotoTrash && (shown || showingAnatomy) && (
         <Modal title="ลบรูปเครื่อง" close={() => setConfirmPhotoTrash(false)}>
           <div className="form">
-            <p>รูปจะถูกย้ายเข้าถังขยะและกู้คืนได้ในหน้าตั้งค่า</p>
+            <p>{showingAnatomy ? "เพิ่มภาพสาธิตกลับได้จากหน้ารูปเครื่อง" : "รูปจะถูกย้ายเข้าถังขยะและกู้คืนได้ในหน้าตั้งค่า"}</p>
             <button className="danger" onClick={() => run(async () => {
-              await trash(shown);
+              if (showingAnatomy) await setAnatomyMode("hidden");
+              else if (shown) await trash(shown);
               setConfirmPhotoTrash(false);
               setPreviewId(null);
-            }, "ย้ายรูปเข้าถังขยะแล้ว")}>ยืนยันลบรูป</button>
+            }, "ลบรูปจากแถบแล้ว")}>ยืนยันลบรูป</button>
           </div>
         </Modal>
       )}

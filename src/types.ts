@@ -35,6 +35,7 @@ export interface Machine {
   loadMode: "per-side" | "total" | "assistance" | "bodyweight";
   photoId?: string;
   referencePhotoId?: string;
+  anatomyPhoto?: { catalogId: string; mode: "primary" | "hidden" };
   archived?: boolean;
   /** Corrections saved by older versions; `trains` replaces it. */
   muscles?: { primary: string[]; secondary: string[] };

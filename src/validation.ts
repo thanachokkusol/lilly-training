@@ -95,6 +95,9 @@ export function validateEntry(e: Pick<Entry, "id" | "kind" | "data">) {
       (d.trains !== undefined && (!d.trains || !validMuscles(d.trains.primary, true) || !validMuscles(d.trains.secondary, true))) ||
       (d.muscleOverride !== undefined && !validMuscleOverride(d.muscleOverride)) ||
       (d.portable !== undefined && typeof d.portable !== "boolean") ||
+      (d.anatomyPhoto !== undefined && (!d.anatomyPhoto ||
+        typeof d.anatomyPhoto.catalogId !== "string" ||
+        !["primary", "hidden"].includes(d.anatomyPhoto.mode))) ||
       (d.category !== undefined && !isMuscle(d.category)) ||
       (d.catalogId !== undefined && (typeof d.catalogId !== "string" || d.catalogId.length > 60)) ||
       (d.record !== undefined && !recordModes.includes(d.record))

@@ -1,9 +1,25 @@
 import "./test-fresh-idb";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { it, expect, vi } from "vitest";
 import { addBundledMachinePhotos, allEntries, getEntry, save } from "./db";
 import { exerciseGuide, exerciseGuideFrames, homeMoves } from "./homeTraining";
 import { stretchMoves } from "./stretchTraining";
+import { anatomyGuides } from "./anatomyGuides";
+import catalog from "./catalogData.json";
+
+it("maps each anatomy guide to a catalog exercise and a distinct shipped image", () => {
+  const ids = new Set(catalog.map(({ id }) => id));
+  const hashes = new Set<string>();
+  for (const [id, guide] of Object.entries(anatomyGuides)) {
+    expect(ids.has(id), id).toBe(true);
+    expect(guide?.description.trim(), id).toBeTruthy();
+    const bytes = readFileSync(`public/anatomy-guides/${guide!.file}`);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    expect(hashes.has(hash), guide!.file).toBe(false);
+    hashes.add(hash);
+  }
+});
 
 it("bundles a picture for every home exercise and stretch", () => {
   const missing = [...homeMoves, ...stretchMoves].flatMap(({ name }) => {

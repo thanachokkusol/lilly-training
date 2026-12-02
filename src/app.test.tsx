@@ -579,6 +579,32 @@ it("keeps both seed and added photos when changing the main photo and recovers a
     dialog.getAllByRole("button", { name: /^(รูปหลัก|เปิดรูปเครื่อง)$/ }),
   ).toHaveLength(2);
 });
+it("lets a machine photo and its illustration coexist, then removes and restores the illustration", async () => {
+  const id = "gallery-anatomy-fixture";
+  await save("machine", {
+    name: "Illustrated High Row Fixture", thai: "", gym: "WE Fitness", group: "หลัง",
+    setup: "", cues: "", loadMode: "total", catalogId: "BC3492DA", photoId: "fixture-real-photo",
+  }, id);
+  await save("photo", { label: "Real machine", machineId: id, mime: "image/jpeg" }, "fixture-real-photo");
+  location.hash = "machines";
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: /Illustrated High Row Fixture/ }));
+  let dialog = await topDialog();
+  expect(dialog.getByRole("button", { name: "รูปหลัก" })).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name: "เปิดรูป ภาพสาธิตท่า" }));
+  fireEvent.click(dialog.getByRole("button", { name: "ใช้รูปที่เปิดเป็นรูปหลัก" }));
+  await waitFor(async () => {
+    const machine = (await allEntries()).find((entry) => entry.id === id);
+    expect(machine?.data.anatomyPhoto?.mode).toBe("primary");
+    expect(machine?.data.photoId).toBe("fixture-real-photo");
+  });
+  dialog = await topDialog();
+  fireEvent.click(dialog.getByRole("button", { name: "ลบรูปที่เปิด" }));
+  fireEvent.click((await topDialog()).getByRole("button", { name: "ยืนยันลบรูป" }));
+  dialog = await topDialog();
+  fireEvent.click(await dialog.findByRole("button", { name: "เพิ่มภาพสาธิตกลับ" }));
+  await waitFor(async () => expect((await allEntries()).find((entry) => entry.id === id)?.data.anatomyPhoto).toBeUndefined());
+});
 it("shows remaining time until the full 150-minute goal is reached", async () => {
   await save(
     "cardio",

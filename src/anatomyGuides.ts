@@ -6,6 +6,14 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "BC3492DA": {
+    file: "iso-lateral-high-row.jpg",
+    description: "นั่งแนบแผ่นรองอก เหยียดแขนขึ้นไปข้างหน้า แล้วดึงด้ามอิสระลงเฉียงเข้าหาลำตัว เน้นกล้ามปีก",
+  },
+  "F51D9080": {
+    file: "ball-slams.jpg",
+    description: "ยืนถือเมดิซีนบอลเหนือศีรษะ แล้วพับสะโพกและทุ่มบอลลงพื้นด้านหน้า",
+  },
   "2AF8B552": {
     file: "fire-hydrant.jpg",
     description: "ค้ำมือและเข่า กางเข่าข้างหนึ่งออกโดยคงมุมเข่าและแนวสะโพก เน้นก้นด้านข้าง",
@@ -107,7 +115,7 @@ export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
     description: "วางบาร์บนหน้าไหล่ ไขว้แขนประคองแล้วนั่งย่อโดยยกศอกไว้ เน้นต้นขาด้านหน้า",
   },
   "C3BCABB3": {
-    file: "seated-cable-row-wide-grip.jpg",
+    file: "seated-cable-row-wide-grip-front.jpg",
     description: "นั่งดึงบาร์ยาวแบบคว่ำมือกว้าง ให้ศอกทั้งสองถอยพร้อมกัน เน้นกล้ามเนื้อระหว่างสะบัก",
   },
   "797F0782": {
@@ -319,7 +327,7 @@ export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
     description: "จับบาร์ตรงแบบคว่ำมือแล้วเหยียดศอกกดบาร์ลง เน้นกล้ามหลังแขน",
   },
   "BD0AD077": {
-    file: "bird-dog.jpg",
+    file: "bird-dog-side.jpg",
     description: "ค้ำมือและเข่าบนพื้น แล้วเหยียดแขนกับขาคนละข้าง เน้นก้นข้างที่ยกและหลังล่าง",
   },
   "8BEBFED6": {
