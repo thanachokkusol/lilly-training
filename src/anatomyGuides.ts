@@ -6,6 +6,86 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "90B04F96": {
+    file: "wall-handstand-push-up.jpg",
+    description: "ตั้งท่ากลับหัวให้ส้นพิงผนัง งอศอกลดศีรษะใกล้พื้นแล้วดันกลับ",
+  },
+  "F8356514": {
+    file: "hanging-leg-raise.jpg",
+    description: "โหนบาร์แขนตรง ยกขาเกือบตรงถึงระดับสะโพกโดยไม่เหวี่ยง",
+  },
+  "30F03BF0": {
+    file: "front-lever-raise.jpg",
+    description: "จากโหนแขนตรง ยกทั้งลำตัวและขาขึ้นจนเกือบขนานพื้นแล้วลดกลับ",
+  },
+  "878CD1D0": {
+    file: "dumbbell-shoulder-press.jpg",
+    description: "นั่งพิงพนัก ยกดัมเบลจากระดับไหล่ขึ้นตรงเหนือไหล่ทั้งสองข้าง",
+  },
+  "5DA40761": {
+    file: "single-leg-dumbbell-calf-raise.jpg",
+    description: "ยืนปลายเท้าข้างเดียวบนขอบแท่น ลดส้นแล้วเขย่งขึ้นโดยถือดัมเบลข้างตัว",
+  },
+  "937292AB": {
+    file: "single-leg-dumbbell-romanian-deadlift.jpg",
+    description: "ยืนลงน้ำหนักขาเดียว พับสะโพกพร้อมส่งขาอีกข้างไปด้านหลัง ให้ดัมเบลอยู่ใกล้ขา",
+  },
+  "8347DFD1": {
+    file: "single-arm-dumbbell-tricep-extension.jpg",
+    description: "นั่งถือดัมเบลมือเดียวเหนือศีรษะ งอศอกให้ดัมเบลลงไปด้านหลังแล้วเหยียดกลับ",
+  },
+  "7593855D": {
+    file: "dumbbell-suitcase-carry.jpg",
+    description: "เดินถือดัมเบลข้างเดียวโดยให้ลำตัวตั้งตรงและไม่เอียงตามน้ำหนัก",
+  },
+  "B4F2FF72": {
+    file: "seated-ab-scissors.jpg",
+    description: "นั่งเอนตัวค้ำมือ ยกขาตรงพ้นพื้นแล้วไขว้สลับข้าง",
+  },
+  "594450D2": {
+    file: "bicycle-crunch-raised-legs.jpg",
+    description: "ยกสะบักและขาทั้งสองค้างสูง แล้วหมุนศอกฝั่งตรงข้ามเข้าหาเข่าสลับข้าง",
+  },
+  "86B00DDE": {
+    file: "burpee-over-the-bar.jpg",
+    description: "ลดตัวในท่าวิดพื้นแล้วลุกกระโดดข้ามบาร์ด้วยสองเท้า",
+  },
+  "B2398CD1": {
+    file: "weighted-decline-crunch.jpg",
+    description: "เกี่ยวขากับม้าลาดลง ถือแผ่นน้ำหนักแนบอกแล้วม้วนสะบักขึ้น",
+  },
+  "B7192800": {
+    file: "dragonfly.jpg",
+    description: "นอนหงายจับขอบม้านั่งไว้เหนือศีรษะ ยกขาและสะโพกขึ้นพร้อมกัน",
+  },
+  "026FD047": {
+    file: "dumbbell-side-bend.jpg",
+    description: "ถือดัมเบลข้างเดียว เอนลำตัวด้านข้างช้า ๆ โดยไม่หมุนตัว",
+  },
+  "ABEC557F": {
+    file: "dumbbell-shrug.jpg",
+    description: "ยืนถือดัมเบลแขนตรง ยกไหล่ขึ้นแล้วลดลงโดยไม่หมุนไหล่",
+  },
+  "D1CD146F": {
+    file: "single-leg-dumbbell-hip-thrust.jpg",
+    description: "พาดหลังบนม้า ประคองดัมเบลที่สะโพก ดันสะโพกด้วยเท้าข้างเดียว",
+  },
+  "D4A2FE7E": {
+    file: "dumbbell-around-the-world.jpg",
+    description: "นอนหงายบนม้า กวาดดัมเบลสองลูกจากหน้าต้นขาออกเป็นวงกว้างไปเหนือศีรษะ",
+  },
+  "BE89C631": {
+    file: "dumbbell-hex-press.jpg",
+    description: "บีบหน้าด้านแบนของดัมเบลหัวหกเหลี่ยมเข้าหากัน แล้วดันขึ้นจากอก",
+  },
+  "1B89CA1B": {
+    file: "dumbbell-renegade-row.jpg",
+    description: "ตั้งแพลงก์บนดัมเบลสองลูก ดึงข้างหนึ่งเข้าลำตัวโดยยังค้ำอีกข้าง",
+  },
+  "F3717B0E": {
+    file: "dumbbell-snatch.jpg",
+    description: "พับสะโพกจับดัมเบลมือเดียว แล้วใช้แรงจากขาดันให้ดัมเบลขึ้นไปจบเหนือไหล่",
+  },
   "D8460FA6": {
     file: "dumbbell-reverse-wrist-curl.jpg",
     description: "วางปลายแขนบนต้นขา คว่ำมือ แล้วกระดกหลังมือขึ้นโดยปลายแขนยังแนบ",
