@@ -1690,7 +1690,7 @@ function MachineCover({ entry, entries }: { entry: Entry; entries: Entry[] }) {
   if (anatomy) return !coverPhoto && visible ?
     <img loading="lazy" src={anatomyImageUrl(visible.file)} alt={visible.description} /> :
     <Photo id={coverPhoto} alt={m.name} lazy />;
-  const guide = m.gym === homeGym ? exerciseGuide(m.name) : undefined;
+  const guide = m.gym === homeGym || entry.id.startsWith("home-") ? exerciseGuide(m.name) : undefined;
   const frame = guide ? exerciseGuideFrames(guide)[0] : 0;
   const replaced = !!guide && !!coverPhoto?.startsWith(`guide-photo-${entry.id}-`) &&
     !exerciseGuideFrames(guide).some((candidate) => coverPhoto === `guide-photo-${entry.id}-${candidate}`);
@@ -1715,7 +1715,8 @@ function MachinePhoto({ id }: { id: string }) {
       {!realPhoto && !visible && <Photo alt={entry.data.name} />}
     </>;
   }
-  const guide = entry.data.gym === homeGym && (!main || main.startsWith("guide-photo-")) ? exerciseGuide(entry.data.name) : undefined;
+  const guide = (entry.data.gym === homeGym || id.startsWith("home-")) && (!main || main.startsWith("guide-photo-"))
+    ? exerciseGuide(entry.data.name) : undefined;
   return guide ? <>{exerciseGuideFrames(guide).map((frame) => (
     <img key={frame} src={`${import.meta.env.BASE_URL}exercise-guides/${guide}/${frame}.jpg`} alt={`${entry.data.name} ภาพ ${frame + 1}`} />
   ))}</> : <Photo id={main} alt={entry.data.name} />;
@@ -2642,13 +2643,14 @@ function StartSession({
     );
   const gyms = gymsFor(entries).filter((gym) => !gym.archived);
   const [gym, setGym] = useState(() => {
+    if (initialRoutine?.id?.startsWith("routine-home-") && gyms.some((item) => item.id === homeGym)) return homeGym;
     const recent = entries.filter((e) => e.kind === "session" && !e.deleted && e.data.status !== "draft")
       .sort((a, b) => b.data.date.localeCompare(a.data.date) || b.updatedAt.localeCompare(a.updatedAt));
     return [...allMachines.filter((e) => initial.includes(e.id)).map((e) => e.data.gym),
       ...recent.flatMap((e) => sessionGyms(entries, e.data))]
       .find((id) => gyms.some((gym) => gym.id === id)) ?? gyms[0]?.id ?? "";
   });
-  const machines = allMachines.filter((e) => e.data.gym === gym);
+  const machines = allMachines.filter((e) => e.data.gym === gym || e.data.gym === noGym && portableExercise(e));
   const selectedMachines = selection.filter((id) => machines.some((m) => m.id === id));
   const routines = entries.filter((e) => e.kind === "routine" && !e.deleted && !isObsoleteHomeRoutine(e));
   const [routineId, setRoutineId] = useState<string | null>(null);
@@ -2713,7 +2715,7 @@ function StartSession({
                   machines
                     .filter(
                       (e) =>
-                        !isStretch(e.id) && (t === "Full Body" ||
+                        e.data.gym === gym && !isStretch(e.id) && (t === "Full Body" ||
                           (t === "Lower Body"
                             ? [...legMuscles, "abdominals"].includes(categoryOf(e.data))
                             : !legMuscles.includes(categoryOf(e.data)))),
@@ -2735,8 +2737,9 @@ function StartSession({
                 setRoutineNote(r.data.note ?? "");
                 const routineMachines = allMachines.filter((machine) =>
                   r.data.machineIds.includes(machine.id) && gyms.some((item) => item.id === machine.data.gym));
-                const routineGym = routineMachines.find((machine) => machine.data.gym === gym)?.data.gym ??
-                  routineMachines[0]?.data.gym ?? gym;
+                const home = r.id.startsWith("routine-home-") && gyms.some((item) => item.id === homeGym);
+                const routineGym = home ? homeGym : routineMachines.find((machine) => machine.data.gym === gym)?.data.gym ??
+                  routineMachines.find((machine) => machine.data.gym !== noGym)?.data.gym ?? gym;
                 setGym(routineGym);
                 applyRoutine(r, routineGym);
               }}

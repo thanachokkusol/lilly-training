@@ -9,7 +9,7 @@ export const exerciseKey = (machine: Machine) =>
 
 export function portableMachine(id: string, machine: Machine, equipment?: string) {
   const inferred = equipment ?? catalogLinks[machine.name.normalize("NFKC").trim().toLowerCase()]?.equipment;
-  return isStretch(id) || machine.portable === true ||
+  return id.startsWith("home-") || isStretch(id) || machine.portable === true ||
     (inferred === undefined ? machine.loadMode === "bodyweight" : isPortableEquipment(inferred));
 }
 

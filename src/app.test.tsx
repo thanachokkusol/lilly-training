@@ -14,6 +14,8 @@ import App, { Data, SessionEditor } from "./App";
 import TrainingCalendar from "./TrainingCalendar";
 import { save, allEntries } from "./db";
 import { dateLabel, today, weekOf } from "./core";
+import { homeLegsRoutine, homeMoves } from "./homeTraining";
+import { stretchMoves } from "./stretchTraining";
 vi.stubGlobal("scrollTo", () => {});
 // The full suite runs files in parallel; on this machine a render can take just over the 1s default.
 // UI fixtures use their own fake IndexedDB, never this machine's cloud project.
@@ -225,6 +227,9 @@ it("shows the aggregate workout muscle map directly when opening a saved workout
   });
 });
 it("starts today's home program with planned sets, guide photos and the cool-down timer", async () => {
+  for (const { id, ...machine } of [...homeMoves, ...stretchMoves]) {
+    if (homeLegsRoutine.data.machineIds.includes(id)) await save("machine", { ...machine, gym: "ไม่ระบุยิม" }, id);
+  }
   location.hash = "#today";
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: /Home · ขา \+ แกนกลาง \+ อก/ }));
@@ -234,6 +239,7 @@ it("starts today's home program with planned sets, guide photos and the cool-dow
   fireEvent.click(plan.getByRole("button", { name: /เริ่มบันทึก 14 ท่า/ }));
   await screen.findByText(/เสร็จ 0\/14 ท่า/);
   const session = async () => (await allEntries()).find((entry) => entry.kind === "session")!;
+  expect((await session()).data.gym).toBe("ที่บ้าน");
   const planned = (await session()).data.exercises;
   expect(planned.map((x: any) => x.sets.length)).toEqual([3, 3, 2, 2, 3, 3, 2, 0, 0, 0, 0, 0, 0, 0]);
   // Planned values are neither weights nor finished sets.
