@@ -6,6 +6,16 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "2A48E443": { file: "luna-2a48e443.jpg", description: "เดดลิฟต์ขาเกือบตรง · Straight Leg Deadlift" },
+  "E53CCBE5": { file: "luna-e53ccbe5.jpg", description: "ยืนเขย่งน่อง (บาร์เบล) · Standing Calf Raise (Barbell)" },
+  "FB09C938": { file: "luna-fb09c938.jpg", description: "ยกบาร์พุ่งเหนือหัว · Snatch" },
+  "E51CCBE5": { file: "luna-e51ccbe5.jpg", description: "ยืนเขย่งน่อง ขาเดียว (บาร์เบล) · Single Leg Standing Calf Raise (Barbell)" },
+  "9202CC23": { file: "luna-9202cc23.jpg", description: "นั่งยกหลังมือ (บาร์เบล) · Seated Wrist Extension (Barbell)" },
+  "CE1054CE": { file: "luna-ce1054ce.jpg", description: "สควอทค้างล่าง (บาร์เบล) · Pause Squat (Barbell)" },
+  "BA3DE542": { file: "luna-ba3de542.jpg", description: "กระโดดยักไหล่ถือบาร์ · Jump Shrug" },
+  "74103F24": { file: "luna-74103f24.jpg", description: "นอนดันหลังแขน ลดบาร์ใกล้คาง (บาร์เบล) · JM Press (Barbell)" },
+  "49C922A1": { file: "luna-49c922a1.jpg", description: "นอนยกสะโพก (บาร์เบล) · Glute Bridge (Barbell)" },
+  "38FC1AB9": { file: "luna-38fc1ab9.jpg", description: "สควอทแตะกล่อง (บาร์เบล) · Box Squat (Barbell)" },
   "796E8E2C": { file: "luna-796e8e2c.jpg", description: "ยกแขนไปข้างหน้า (สายแขวน) · Front Raise (Suspension)" },
   "982734D4": { file: "luna-982734d4.jpg", description: "ยืนดันแผ่นไปข้างหน้า · Plate Press" },
   "54E60954": { file: "luna-54e60954.jpg", description: "กางแขนยกแผ่นเหนือหัว · Overhead Plate Raise" },
