@@ -6,6 +6,134 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "A1F47ACC": {
+    file: "luna-a1f47acc.jpg",
+    description: "สควอทโยนบอลใส่ผนัง · Wall Ball",
+  },
+  "F30A4F01": {
+    file: "luna-f30a4f01.jpg",
+    description: "เดินก้าวย่อ (ถุงทราย) · Walking Lunge (Sandbag)",
+  },
+  "AC0A1BF3": {
+    file: "luna-ac0a1bf3.jpg",
+    description: "ดันเลื่อน · Sled Push",
+  },
+  "AEA56BDC": {
+    file: "luna-aea56bdc.jpg",
+    description: "วิดพื้นบนห่วง · Ring Push Up",
+  },
+  "C43825EA": {
+    file: "luna-c43825ea.jpg",
+    description: "วิดพื้น เท้าสูง · Decline Push Up",
+  },
+  "56092DD1": {
+    file: "luna-56092dd1.jpg",
+    description: "กระโดดขึ้นกล่อง · Box Jump",
+  },
+  "CD6DC8E5": {
+    file: "luna-cd6dc8e5.jpg",
+    description: "ดันหลังแขนกับม้านั่ง · Bench Dip",
+  },
+  "99D5F10E": {
+    file: "luna-99d5f10e.jpg",
+    description: "ลูกกลิ้งหน้าท้อง · Ab Wheel",
+  },
+  "6182EE83": {
+    file: "luna-6182ee83.jpg",
+    description: "เหยียดหลังแขน (สายแขวน) · Triceps Extension (Suspension)",
+  },
+  "B82D6418": {
+    file: "luna-b82d6418.jpg",
+    description: "สควอท (สายแขวน) · Squat (Suspension)",
+  },
+  "8C331CD8": {
+    file: "cable-pull-through.jpg",
+    description: "หันหลังให้รอกต่ำ จับเชือกลอดระหว่างขา พับสะโพกแล้วดันกลับยืน",
+  },
+  "2DBCA395": {
+    file: "behind-the-back-cable-curl.jpg",
+    description: "ยืนเหลื่อมเท้าหน้ารอกสองข้าง ให้ศอกอยู่หลังลำตัวแล้วงอศอกยกมือจับขึ้น",
+  },
+  "BE289E45": {
+    file: "cable-lateral-raise.jpg",
+    description: "จับรอกล่างด้วยมือฝั่งไกล ยกแขนออกด้านข้างจนถึงระดับไหล่",
+  },
+  "92D858EA": {
+    file: "cable-low-to-high-twist.jpg",
+    description: "จับสายรอกต่ำสองมือ แล้วหมุนอกดึงจากข้างเข่าขึ้นเหนือไหล่ฝั่งตรงข้าม",
+  },
+  "582ADA23": {
+    file: "overhead-cable-curl.jpg",
+    description: "ยืนกลางรอกสูงสองข้าง กางต้นแขนคงไว้ แล้วงอศอกดึงมือเข้าหาศีรษะ",
+  },
+  "293483AD": {
+    file: "low-cable-fly-crossovers.jpg",
+    description: "จับมือจากรอกต่ำแล้วโอบขึ้นมาประกบกันที่อกบนโดยงอศอกเล็กน้อย",
+  },
+  "B5EFBF9C": {
+    file: "overhead-cable-triceps-extension.jpg",
+    description: "หันหลังให้รอก ถือปลายเชือกหลังศีรษะ แล้วเหยียดศอกไปด้านหน้าและขึ้น",
+  },
+  "9F48F858": {
+    file: "cable-reverse-curl.jpg",
+    description: "คว่ำมือจับบาร์สั้นจากรอกล่าง งอศอกดึงบาร์ขึ้นโดยไม่เหวี่ยงลำตัว",
+  },
+  "D731CCA8": {
+    file: "bodyweight-lateral-squat.jpg",
+    description: "คงเท้าทั้งสองกว้างไว้แล้วถ่ายน้ำหนักย่อไปข้างหนึ่ง โดยขาอีกข้างเหยียด",
+  },
+  "F2A37357": {
+    file: "bodyweight-lateral-lunge.jpg",
+    description: "เริ่มยืนเท้าใกล้กัน ก้าวออกด้านข้างแล้วพับสะโพกย่อลง",
+  },
+  "B74A95BB": {
+    file: "kneeling-push-up.jpg",
+    description: "ค้ำมือและเข่ากับพื้น คงแนวไหล่ถึงเข่า แล้วลดอกก่อนดันกลับ",
+  },
+  "BD5935CF": {
+    file: "lying-knee-raise.jpg",
+    description: "นอนหงาย ยกเท้าพ้นพื้น จากนั้นงอเข่าเข้าหาอกโดยคุมหลังล่าง",
+  },
+  "22FEDCA4": {
+    file: "lying-neck-curl.jpg",
+    description: "นอนหงายให้ศีรษะพ้นขอบม้า เก็บคางและงอคอเบา ๆ โดยไหล่ไม่ลอย",
+  },
+  "F60BDDF8": {
+    file: "negative-pull-up.jpg",
+    description: "เริ่มคางเหนือบาร์โดยใช้กล่องช่วย แล้วลดตัวลงช้า ๆ จนแขนเหยียด",
+  },
+  "108D7A14": {
+    file: "nordic-hamstring-curl.jpg",
+    description: "ตรึงข้อเท้า รักษาแนวสะโพกแล้วเอนทั้งลำตัวไปข้างหน้าช้า ๆ ใช้มือรับเมื่อจำเป็น",
+  },
+  "3FF6A22E": {
+    file: "bodyweight-pistol-squat.jpg",
+    description: "ย่อขาข้างเดียวโดยเหยียดขาอีกข้างไปหน้า ไม่ใช้มือค้ำ",
+  },
+  "DBE341AA": {
+    file: "oblique-crunch.jpg",
+    description: "วางเข่าชิดไปข้างหนึ่ง แล้วยกสะบักบีบหน้าท้องด้านข้าง",
+  },
+  "31436F5D": {
+    file: "plank-up-down.jpg",
+    description: "เปลี่ยนจากแพลงก์ท่อนแขนเป็นแพลงก์มือทีละข้างโดยคุมสะโพก",
+  },
+  "0EFE8162": {
+    file: "pike-push-up.jpg",
+    description: "ดันสะโพกสูงเป็นตัว V คว่ำ งอศอกลดศีรษะใกล้พื้นแล้วดันกลับ",
+  },
+  "CBC0D834": {
+    file: "single-leg-glute-bridge.jpg",
+    description: "นอนหงาย งอขาข้างหนึ่งลอยไว้ แล้วกดเท้าข้างที่วางพื้นยกสะโพก",
+  },
+  "19372ABC": {
+    file: "weighted-push-up.jpg",
+    description: "วิดพื้นโดยมีแผ่นน้ำหนักวางบนหลังส่วนบน คงแนวลำตัวตลอด",
+  },
+  "51A0EDAA": {
+    file: "ring-dip.jpg",
+    description: "ค้ำบนห่วงแขนเหยียด งอศอกลดตัวแล้วดันขึ้นโดยคุมห่วงทั้งสอง",
+  },
   "90427D4A": {
     file: "dumbbell-spider-curl.jpg",
     description: "แนบอกกับม้าเอียง ปล่อยแขนห้อยแล้วงอศอกยกดัมเบลขึ้นโดยไม่ขยับต้นแขน",
