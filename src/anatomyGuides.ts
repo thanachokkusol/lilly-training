@@ -6,6 +6,14 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "3F5F8D40": { file: "luna-3f5f8d40.jpg", description: "สควอทขากว้าง ซูโม่ · Sumo Squat" },
+  "06745E58": { file: "luna-06745e58.jpg", description: "ยืนเขย่งน่อง · Standing Calf Raise" },
+  "9694DA61": { file: "luna-9694da61.jpg", description: "สควอท (ตัวเปล่า) · Squat (Bodyweight)" },
+  "218DA87C": { file: "luna-218da87c.jpg", description: "นอนคว่ำยกแขนขา · Superman" },
+  "75BAC5C3": { file: "luna-75bac5c3.jpg", description: "นอนยกตัวแตะปลายเท้า · Toe Touch" },
+  "6BE68B62": { file: "luna-6be68b62.jpg", description: "พับตัวรูปตัว V · V Up" },
+  "7E93E23F": { file: "luna-7e93e23f.jpg", description: "นอนคว่ำดึงหลัง (ดัมเบล) · Seal Row (Dumbbell)" },
+  "1006DF48": { file: "luna-1006df48.jpg", description: "นั่งงอข้อมือ หงายมือ · Seated Palms Up Wrist Curl" },
   "2A48E443": { file: "luna-2a48e443.jpg", description: "เดดลิฟต์ขาเกือบตรง · Straight Leg Deadlift" },
   "E53CCBE5": { file: "luna-e53ccbe5.jpg", description: "ยืนเขย่งน่อง (บาร์เบล) · Standing Calf Raise (Barbell)" },
   "FB09C938": { file: "luna-fb09c938.jpg", description: "ยกบาร์พุ่งเหนือหัว · Snatch" },
