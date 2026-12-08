@@ -6,6 +6,15 @@ type AnatomyGuide = {
 };
 
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
+  "5F09F0FC": { file: "luna-5f09f0fc.jpg", description: "โหนดึงข้อบนห่วง · Ring Pull Up" },
+  "8A2E6481": { file: "luna-8a2e6481.jpg", description: "เอนตัวดึงหลัง (สายแขวน) · Low Row (Suspension)" },
+  "D410F649": { file: "luna-d410f649.jpg", description: "แพลงก์ดึงเข่าเข้าอก (สายแขวน) · Jack Knife (Suspension)" },
+  "720B0D70": { file: "luna-720b0d70.jpg", description: "หุบอก (สายแขวน) · Chest Fly (Suspension)" },
+  "0B4C1902": { file: "luna-0b4c1902.jpg", description: "งอแขนหน้า (สายแขวน) · Bicep Curl (Suspension)" },
+  "2982AA23": { file: "luna-2982aa23.jpg", description: "นั่งบิดตัวซ้ายขวา (ถ่วงน้ำหนัก) · Russian Twist (Weighted)" },
+  "9373FSD1": { file: "luna-9373fsd1.jpg", description: "บีบแผ่นดันไปข้างหน้า · Plate Squeeze (Svend Press)" },
+  "DBF9273A": { file: "luna-dbf9273a.jpg", description: "ยกแผ่นไปข้างหน้า · Plate Front Raise" },
+  "9283ABD5": { file: "luna-9283abd5.jpg", description: "งอแขนหน้า (แผ่นน้ำหนัก) · Plate Curl" },
   "A1F47ACC": {
     file: "luna-a1f47acc.jpg",
     description: "สควอทโยนบอลใส่ผนัง · Wall Ball",

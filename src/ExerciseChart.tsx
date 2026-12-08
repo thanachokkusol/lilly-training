@@ -16,6 +16,9 @@ export default function ExerciseChart({ entries, machines }: { entries: Entry[];
   const byId = new Map(machines.map((m) => [m.id, m]));
   const label = (m: Entry) => portable ? "ทุกสถานที่" : [gymName(entries, m.data.gym), m.data.label].filter(Boolean).join(" · ");
   const points = exerciseProgress(entries, selected.map((m) => m.id));
+  const series = new Map(points.map(({ machineId, gym }) => [JSON.stringify([machineId, gym]), { machineId, gym }]));
+  const venueLabel = (gym: string, machineId: string) =>
+    [gymName(entries, gym), portable ? "" : byId.get(machineId)?.data.label].filter(Boolean).join(" · ");
   return (
     <section className="panel">
       <h2>ความก้าวหน้ารายท่า</h2>
@@ -43,21 +46,21 @@ export default function ExerciseChart({ entries, machines }: { entries: Entry[];
                 if (!active || !point || !machine) return null;
                 const set = mode === "weight" || mode === "volume" ? point.heaviest : point.best;
                 return <div className="chart-tip">
-                  {dateLabel(point.date)} · {label(machine)}<br />
+                  {dateLabel(point.date)} · {venueLabel(point.gym, point.machineId)}<br />
                   {set.kg} กก. × {set.reps} ครั้ง
                   {mode === "percent" && <> · {point.percent.toFixed(1)}%</>}
                   {mode === "max" && <> · 1RM ประมาณ {point.best.estimate.toFixed(1)} กก.</>}
                   {mode === "volume" && <> · ปริมาณ {point.volume.toLocaleString("th-TH")} กก.</>}
                 </div>;
               }} />
-              {actual ? selected.map((m) => (
-                <Line key={m.id} name={label(m)}
-                  dataKey={(p: (typeof points)[number]) => p.machineId !== m.id ? null :
+              {actual ? Array.from(series, ([key, { machineId, gym }]) => (
+                <Line key={key} name={venueLabel(gym, machineId)}
+                  dataKey={(p: (typeof points)[number]) => p.machineId !== machineId || p.gym !== gym ? null :
                     mode === "max" ? Number(p.best.estimate.toFixed(1)) : mode === "volume" ? p.volume || null : p.heaviest.kg}
-                  stroke={color(m.data.gym)} connectNulls />
+                  stroke={color(gym)} connectNulls />
               )) : (
                 <Line dataKey="percent" stroke="#476c4c" dot={({ cx, cy, payload }) => (
-                  <circle cx={cx} cy={cy} r={4} fill={color(byId.get(payload.machineId)?.data.gym)} />
+                  <circle cx={cx} cy={cy} r={4} fill={color(payload.gym)} />
                 )} />
               )}
             </LineChart>

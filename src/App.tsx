@@ -959,6 +959,18 @@ function sessionGyms(entries: Entry[], session: Session): string[] {
   }))];
 }
 
+function latestWorkoutGym(entries: Entry[], date: string) {
+  const available = new Set(gymsFor(entries).filter((gym) => !gym.archived && gym.id !== noGym).map((gym) => gym.id));
+  const sessions = entries.filter((entry) => entry.kind === "session" && !entry.deleted &&
+    entry.data.status !== "draft" && entry.data.date && entry.data.date <= date)
+    .sort((a, b) => b.data.date.localeCompare(a.data.date) || b.updatedAt.localeCompare(a.updatedAt));
+  for (const entry of sessions) {
+    const locations = sessionGyms(entries, entry.data);
+    if (locations.length === 1 && available.has(locations[0])) return locations[0];
+  }
+  return noGym;
+}
+
 const cardioSummary = (cardio: Cardio) =>
   [minuteDuration(cardio.seconds), cardio.distance != null && `${cardio.distance} กม.`]
     .filter(Boolean).join(" · ");
@@ -1865,7 +1877,7 @@ function MachineTile({ e, category = categoryOf(e.data), onClick }: { e: Entry; 
         <div className="last-load">
           {last ? (
             <>
-              <span>ครั้งล่าสุด · {gymName(entries, m.gym)}</span>
+              <span>ครั้งล่าสุด · {gymName(entries, last.entry.data.gym ?? m.gym)}</span>
               <strong>
                 {last
                   .exercise!.sets.filter((s) => s.done)
@@ -2134,7 +2146,8 @@ function MachineDetail({ id, close, selectMachine }: {
         } else {
           const entry = await save(
             "session",
-            newSession(isStretch(id) ? m.name : "ฝึกเวท", [id], entries, today(), m.gym),
+            newSession(isStretch(id) ? m.name : "ฝึกเวท", [id], entries, today(),
+              m.gym === noGym || portable ? latestWorkoutGym(entries, today()) : m.gym),
           );
           await refresh();
           setSession(entry.id);
@@ -2296,7 +2309,7 @@ function MachineDetail({ id, close, selectMachine }: {
             <div className="machine-history">
               {(showAll ? history : history.slice(0, 5)).map((h) => (
                 <div key={`${h.entry.id}/${h.exercise.machineId}`}>
-                  <span>{dateLabel(h.entry.data.date)}{portable && h.entry.data.gym && ` · ${gymName(entries, h.entry.data.gym)}`}</span>
+                  <span>{dateLabel(h.entry.data.date)}{h.entry.data.gym && ` · ${gymName(entries, h.entry.data.gym)}`}</span>
                   <strong>
                     {h.exercise.sets
                       .filter((s) => s.done)
@@ -5217,9 +5230,25 @@ function SessionEditorForm({
     </Modal>
   );
   const seconds = s.status === "draft" ? workoutSeconds(s, clock) : undefined;
+  const workoutGyms = gymsFor(entries);
   return (
     <Modal title={x ? (m?.name ?? "เครื่อง") : s.title || "การฝึก"} close={keep}>
       <div className="form" ref={scroller}>
+        <div className="form-grid">
+          <Field label="วันที่ฝึก">
+            <input type="date" value={s.date} max={today()}
+              onChange={(e) => setS({ ...s, date: e.target.value })} />
+          </Field>
+          <Field label="ฟิตเนส">
+            <select value={s.gym ?? ""} onChange={(e) => setS({ ...s, gym: e.target.value || undefined })}>
+              {!s.gym && <option value="">ตามเครื่องที่บันทึก</option>}
+              {workoutGyms.filter((gym) => !gym.archived || gym.id === s.gym).map((gym) => (
+                <option key={gym.id} value={gym.id}>{gym.name}</option>
+              ))}
+              {s.gym && !workoutGyms.some((gym) => gym.id === s.gym) && <option value={s.gym}>{s.gym}</option>}
+            </select>
+          </Field>
+        </div>
         {s.status === "draft" && !timerIds.length && (
           <div className="workout-bar">
             <dl className="workout-numbers">
@@ -5274,14 +5303,6 @@ function SessionEditorForm({
                 <input
                   value={s.title}
                   onChange={(e) => setS({ ...s, title: e.target.value })}
-                />
-              </Field>
-              <Field label="วันที่ฝึก">
-                <input
-                  type="date"
-                  value={s.date}
-                  max={today()}
-                  onChange={(e) => setS({ ...s, date: e.target.value })}
                 />
               </Field>
             </div>

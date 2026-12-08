@@ -215,6 +215,14 @@ it("shows the aggregate workout muscle map directly when opening a saved workout
   const section = history.getByRole("heading", { name: "กล้ามเนื้อที่ได้ในการฝึกครั้งนี้" }).parentElement!;
   expect(within(section).getByText("หน้าขา")).toBeTruthy();
   expect(within(section).getByText("อก")).toBeTruthy();
+  fireEvent.change(history.getByLabelText("ฟิตเนส"), { target: { value: "M Fitness" } });
+  fireEvent.click(history.getByRole("button", { name: "บันทึกการแก้ไข" }));
+  await waitFor(async () => {
+    const session = (await allEntries()).find((entry) => entry.id === "session-muscles-check");
+    expect(session?.data).toMatchObject({ status: "completed", gym: "M Fitness" });
+    expect(session?.data.exercises.map((exercise: { machineId: string }) => exercise.machineId))
+      .toEqual(["history-squat", "history-push"]);
+  });
 });
 it("starts today's home program with planned sets, guide photos and the cool-down timer", async () => {
   location.hash = "#today";
@@ -709,7 +717,7 @@ it("starts a session, logs two sets in the focused machine view, and reopens the
     stored?.updatedAt,
   );
 }, 20000);
-it("keeps a finished workout completed when the dialog is closed while it is saving", async () => {
+it("keeps the work and selected gym when finishing a workout while it is saving", async () => {
   await save("machine", {
     name: "Race Machine", thai: "", gym: "WE Fitness", group: "ขา", setup: "", cues: "", loadMode: "total",
   }, "race-machine");
@@ -720,6 +728,9 @@ it("keeps a finished workout completed when the dialog is closed while it is sav
   fireEvent.change(await screen.findByRole("spinbutton", { name: "เซต 1 น้ำหนัก" }), { target: { value: "20" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "เซต 1 จำนวนครั้ง" }), { target: { value: "12" } });
   fireEvent.click(screen.getByRole("button", { name: "ยืนยันเซต 1" }));
+  const gym = (await topDialog()).getByLabelText("ฟิตเนส");
+  expect((gym as HTMLSelectElement).value).toBe("WE Fitness");
+  fireEvent.change(gym, { target: { value: "Jett" } });
   fireEvent.click(screen.getByRole("button", { name: "กลับรายการ" }));
   fireEvent.click(await screen.findByRole("button", { name: "จบการฝึก" }));
   fireEvent.click((await topDialog()).getByRole("button", { name: "ปิด" }));
@@ -727,6 +738,10 @@ it("keeps a finished workout completed when the dialog is closed while it is sav
   await new Promise((resolve) => setTimeout(resolve, 800));
   const session = (await allEntries()).find((entry) => entry.kind === "session");
   expect(session?.data.status).toBe("completed");
+  expect(session?.data.gym).toBe("Jett");
+  expect(session?.data.exercises[0].sets[0]).toMatchObject({ load: 20, reps: 12, done: true });
+  expect((await allEntries()).find((entry) => entry.id === "race-machine")?.data.gym).toBe("WE Fitness");
+  await screen.findByText("ครั้งล่าสุด · Jett");
 });
 it("attaches a pasted image to the cardio log as evidence", async () => {
   vi.stubGlobal("createImageBitmap", async () => ({ width: 10, height: 10, close() {} }));

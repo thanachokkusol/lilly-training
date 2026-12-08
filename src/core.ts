@@ -45,6 +45,8 @@ export function machinePhotoIds(entries: Entry[], machineId: string, machine: Ma
 }
 
 export function exerciseProgress(entries: Entry[], machineIds: string[]) {
+  const machineGyms = new Map(entries.filter((entry) => entry.kind === "machine")
+    .map((entry) => [entry.id, (entry.data as Machine).gym]));
   const allowed = new Set(machineIds);
   const canonical = new Map<string, string>();
   for (const id of machineIds) {
@@ -59,27 +61,30 @@ export function exerciseProgress(entries: Entry[], machineIds: string[]) {
     .filter((e) => e.kind === "session" && !e.deleted && e.data.date && e.data.status !== "draft")
     .sort((a, b) => a.data.date.localeCompare(b.data.date) || a.updatedAt.localeCompare(b.updatedAt))
     .flatMap((entry) => {
-      const results = new Map<string, { best: { kg: number; reps: number; estimate: number }; heaviest: { kg: number; reps: number }; volume: number }>();
+      const results = new Map<string, { machineId: string; gym: string; best: { kg: number; reps: number; estimate: number }; heaviest: { kg: number; reps: number }; volume: number }>();
       for (const exercise of (entry.data as Session).exercises) {
         if (!allowed.has(exercise.machineId) || !["total", "per-side"].includes(exercise.loadMode)) continue;
         for (const set of exercise.sets) {
           if (!set.done || set.type === "warmup" || set.load === null || set.load <= 0 || !set.reps || set.reps <= 0) continue;
-          const key = canonical.get(exercise.machineId) ?? exercise.machineId;
+          const machineId = canonical.get(exercise.machineId) ?? exercise.machineId;
+          const gym = entry.data.gym ?? machineGyms.get(exercise.machineId) ?? "";
+          const key = JSON.stringify([machineId, gym]);
           const kg = totalLoad(set, exercise.loadMode)!;
           const point = { kg, reps: set.reps, estimate: kg * (1 + set.reps / 30) };
           const result = results.get(key);
           results.set(key, {
+            machineId, gym,
             volume: (result?.volume ?? 0) + (exercise.reportedOnly ? 0 : kg * set.reps),
             best: result && result.best.estimate >= point.estimate ? result.best : point,
             heaviest: result && result.heaviest.kg >= kg ? result.heaviest : point,
           });
         }
       }
-      return Array.from(results, ([machineId, { best, heaviest, volume }]) => {
+      return Array.from(results, ([, { machineId, gym, best, heaviest, volume }]) => {
         const baseline = previous.get(machineId);
         if (baseline !== undefined) index *= best.estimate / baseline;
         previous.set(machineId, best.estimate);
-        return { date: entry.data.date as string, machineId, percent: (index - 1) * 100, best, heaviest, volume };
+        return { date: entry.data.date as string, machineId, gym, percent: (index - 1) * 100, best, heaviest, volume };
       });
     });
 }
