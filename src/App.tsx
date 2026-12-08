@@ -156,6 +156,7 @@ import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound"
 import { copyText } from "./clipboard";
 import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
 import { CatalogDetail, CatalogSearch, ImageCredit, anatomyGuideFor, anatomyImageUrl, catalogPreviewUrl, useCatalog } from "./ExerciseLibrary";
+import { weightedTubePressGuide } from "./anatomyGuides";
 import { catalogHowToText, equipmentLabels, matchesExercise, noGym, searchCatalog, type CatalogItem } from "./catalog";
 import { catalogLinks } from "./catalogLinks";
 import { identifiedJettMachine, isPendingMachine, jettIdentification, withoutDuplicateJettCards } from "./pendingMachines";
@@ -1676,7 +1677,10 @@ function machineVariants(entries: Entry[], machine: Machine, includeCatalog = fa
 
 function machineAnatomy(m: Machine) {
   const catalogId = catalogIdOf(m);
-  const guide = anatomyGuideFor(catalogId);
+  const name = m.name.trim().toLowerCase();
+  const usesBosu = name === "bosu burpee" || name === "mountain climber" && /bosu|โบสุ/i.test(m.setup ?? "");
+  const guide = name === "overhead press (ท่อน้ำหนัก)" ? weightedTubePressGuide
+    : usesBosu ? undefined : anatomyGuideFor(catalogId);
   const mode = m.anatomyPhoto?.catalogId === catalogId ? m.anatomyPhoto?.mode : undefined;
   return { catalogId, guide, mode, visible: mode === "hidden" ? undefined : guide };
 }
@@ -2055,7 +2059,7 @@ function MachineDetail({ id, close, selectMachine }: {
     if (cloudVersion) void machineEditor(id).then((found) => { if (live) setEditor(found); });
     return () => { live = false; };
   }, [id, cloudVersion]);
-  const guide = e && e.data.gym !== "Jett" && !anatomyGuideFor(catalogIdOf(e.data)) ? exerciseGuide(e.data.name) : undefined;
+  const guide = e && e.data.gym !== "Jett" && !machineAnatomy(e.data).guide ? exerciseGuide(e.data.name) : undefined;
   const hasBundledPhotos = !guide || exerciseGuideFrames(guide).every((frame) =>
     entries.some((item) => item.id === `guide-photo-${id}-${frame}`),
   );
@@ -2080,12 +2084,12 @@ function MachineDetail({ id, close, selectMachine }: {
       )
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   const { photos, main: preferredPhoto } = machinePhotoIds(entries, id, m);
-  const mainPhoto = anatomyGuideFor(catalogIdOf(m)) && preferredPhoto?.startsWith("guide-photo-")
+  const anatomy = machineAnatomy(m);
+  const mainPhoto = anatomy.guide && preferredPhoto?.startsWith("guide-photo-")
     ? photos.find((photo) => !photo.id.startsWith("guide-photo-"))?.id : preferredPhoto;
   const variants = exerciseVariants(entries, e);
   // All gyms' pictures in one row; the buttons below act on a picture of this machine only.
   const gallery = exerciseGallery(entries, id);
-  const anatomy = machineAnatomy(m);
   const anatomyItem = gallery.find((item) => item.key.startsWith("anatomy:"));
   const primaryKey = (anatomy.mode === "primary" ? anatomyItem?.key : undefined) ??
     (mainPhoto ? gallery.find((item) => item.photoId === mainPhoto)?.key : anatomyItem?.key);
