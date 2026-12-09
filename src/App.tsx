@@ -156,7 +156,7 @@ import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound"
 import { copyText } from "./clipboard";
 import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
 import { CatalogDetail, CatalogSearch, ImageCredit, anatomyGuideFor, anatomyImageUrl, catalogPreviewUrl, useCatalog } from "./ExerciseLibrary";
-import { weightedTubePressGuide } from "./anatomyGuides";
+import { benchClimberGuide, bosuBurpeeGuide, bosuClimberGuide, weightedTubePressGuide } from "./anatomyGuides";
 import { catalogHowToText, equipmentLabels, matchesExercise, noGym, searchCatalog, type CatalogItem } from "./catalog";
 import { catalogLinks } from "./catalogLinks";
 import { identifiedJettMachine, isPendingMachine, jettIdentification, withoutDuplicateJettCards } from "./pendingMachines";
@@ -1676,11 +1676,14 @@ function machineVariants(entries: Entry[], machine: Machine, includeCatalog = fa
 }
 
 function machineAnatomy(m: Machine) {
-  const catalogId = catalogIdOf(m);
   const name = m.name.trim().toLowerCase();
-  const usesBosu = name === "bosu burpee" || name === "mountain climber" && /bosu|โบสุ/i.test(m.setup ?? "");
+  const benchClimber = name === "elbow plank mountain climber (ม้านั่ง)";
+  const catalogId = benchClimber ? "bench-elbow-plank-mountain-climber" : catalogIdOf(m);
+  const usesBosu = name === "mountain climber" && /bosu|โบสุ/i.test(m.setup ?? "");
   const guide = name === "overhead press (ท่อน้ำหนัก)" ? weightedTubePressGuide
-    : usesBosu ? undefined : anatomyGuideFor(catalogId);
+    : name === "bosu burpee" ? bosuBurpeeGuide
+    : benchClimber ? benchClimberGuide
+    : usesBosu ? bosuClimberGuide : anatomyGuideFor(catalogId);
   const mode = m.anatomyPhoto?.catalogId === catalogId ? m.anatomyPhoto?.mode : undefined;
   return { catalogId, guide, mode, visible: mode === "hidden" ? undefined : guide };
 }

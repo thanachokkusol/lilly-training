@@ -10,6 +10,21 @@ export const weightedTubePressGuide: AnatomyGuide = {
   description: "ดันท่อน้ำหนักจากหน้าไหล่ขึ้นเหนือศีรษะ · Overhead Press",
 };
 
+export const bosuBurpeeGuide: AnatomyGuide = {
+  file: "luna-bosu-burpee-overhead.jpg",
+  description: "ค้ำมือบนแผ่นแบนของ BOSU แล้วลุกขึ้นยกเหนือศีรษะ · BOSU Burpee",
+};
+
+export const bosuClimberGuide: AnatomyGuide = {
+  file: "luna-bosu-mountain-climber.jpg",
+  description: "ค้ำมือบนแผ่นแบนของ BOSU แล้วดึงเข่าสลับข้าง · Mountain Climber",
+};
+
+export const benchClimberGuide: AnatomyGuide = {
+  file: "luna-bench-elbow-plank-mountain-climber.jpg",
+  description: "วางศอกบนม้านั่งแล้วดึงเข่าเข้าหาลำตัวสลับข้าง · Elbow Plank Mountain Climber",
+};
+
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
   "7B8D84E8": { file: "luna-7b8d84e8.jpg", description: "ดันไหล่เหนือหัว (บาร์เบล) · Overhead Press (Barbell)" },
   "37F9EDA7": { file: "luna-37f9eda7.jpg", description: "เอนตัวข้าง · Side Bend" },
