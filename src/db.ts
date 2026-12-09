@@ -236,7 +236,10 @@ export async function save(
 ) {
   assertWritable();
   validateEntry({ id, kind, data });
-  const old = (await (await db).get("entries", id)) as Entry | undefined;
+  // Read and write in one transaction, so a sync that records a newer version in between
+  // cannot be overwritten with the old one (that would surface later as a false conflict).
+  const tx = (await db).transaction("entries", "readwrite");
+  const old = (await tx.store.get(id)) as Entry | undefined;
   // Relinking a photo keeps the fingerprint that recognises it when chosen again.
   if (kind === "photo" && old?.data?.sourceHash && data.sourceHash === undefined)
     data = { ...data, sourceHash: old.data.sourceHash };
@@ -250,7 +253,7 @@ export async function save(
     deleted: false,
     conflict: old?.conflict,
   };
-  await putEntry(e);
+  await Promise.all([tx.store.put(e), tx.done]);
   return e;
 }
 export async function applyAssistedHistory(changes: { entry: Entry; session: Session }[]) {

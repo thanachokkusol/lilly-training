@@ -12,6 +12,7 @@ import {
   storePhoto,
   photoBlob,
   getEntry,
+  putEntry,
   moveReviewedSession,
   mergeExerciseGroups,
 } from "./db";
@@ -154,4 +155,15 @@ it("refuses the same picture twice and keeps its fingerprint when the photo is r
   await saveEntry("photo", { label: "x", mime: "image/jpeg", machineId: "m" }, "dup-photo");
   expect((await getEntry("dup-photo"))?.data.sourceHash).toBe(hash);
   await expect(addPhoto(file, "again")).rejects.toThrow("มีรูปนี้แล้ว");
+});
+describe("local writes racing a sync", () => {
+  it("never writes back a version that changed between reading and saving a record", async () => {
+    const base = await save("archive", { title: "race", text: "v0" }, "race-version");
+    await putEntry({ ...base, version: 3, dirty: false });
+    // A sync records the server's newer version while the person saves an edit.
+    const editing = save("archive", { title: "race", text: "edited" }, "race-version");
+    const syncing = putEntry({ ...base, version: 4, dirty: false });
+    await Promise.all([editing, syncing]);
+    expect((await getEntry("race-version"))?.version).toBe(4);
+  });
 });

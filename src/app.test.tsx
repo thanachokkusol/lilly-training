@@ -12,7 +12,7 @@ import {
 } from "@testing-library/react";
 import App, { Data, SessionEditor } from "./App";
 import TrainingCalendar from "./TrainingCalendar";
-import { save, allEntries } from "./db";
+import { save, allEntries, putEntry } from "./db";
 import { dateLabel, today, weekOf } from "./core";
 import { homeLegsRoutine, homeMoves } from "./homeTraining";
 import { stretchMoves } from "./stretchTraining";
@@ -863,6 +863,29 @@ it("keeps a program exercise that has no machine at this gym and offers to creat
   const made = (await allEntries()).find((e) => e.kind === "machine" && e.data.name === "Seated Cable Row" && e.data.gym === "WE Fitness");
   expect(made).toBeTruthy();
 });
+it("keeps a program's anywhere exercise whose card belongs to another gym when starting at a different gym", async () => {
+  const machine = { thai: "", setup: "", cues: "", loadMode: "total" };
+  await save("machine", { ...machine, name: "Chest Press", gym: "WE Fitness", group: "อก" }, "press-we");
+  await save("machine", { ...machine, name: "Chest Press", gym: "M Fitness", group: "อก" }, "press-m");
+  // A dumbbell move is played anywhere; its card still says WE Fitness.
+  await save("machine", { ...machine, name: "Dumbbell Lateral Raise", gym: "WE Fitness", group: "ไหล่", loadMode: "per-side" }, "raise-we");
+  await save("routine", { title: "Mixed Anywhere", machineIds: ["press-we", "raise-we"], days: [], folder: "WE" }, "routine-anywhere");
+  location.hash = "#today";
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: /Mixed Anywhere/ }));
+  const dialog = await topDialog();
+  expect(await dialog.findByRole("button", { name: /เริ่มบันทึก 2 ท่า/ })).toBeTruthy();
+  fireEvent.change(dialog.getByLabelText("ยิมที่ฝึก"), { target: { value: "M Fitness" } });
+  const start = await dialog.findByRole("button", { name: /เริ่มบันทึก 2 ท่า/ });
+  expect(dialog.queryAllByRole("alert")).toHaveLength(0);
+  expect((dialog.getByRole("checkbox", { name: /Dumbbell Lateral Raise/ }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(start);
+  await waitFor(async () => {
+    const session = (await allEntries()).find((e) => e.kind === "session" && e.data.title === "Mixed Anywhere");
+    expect(session?.data.gym).toBe("M Fitness");
+    expect(session?.data.exercises.map((x: { machineId: string }) => x.machineId)).toEqual(["press-m", "raise-we"]);
+  });
+});
 it("deletes any set, asks once more before deleting a confirmed one, and reads an old warm-up flag as a normal set", async () => {
   await save("machine", { name: "Chest Press", thai: "", gym: "WE Fitness", group: "อก", setup: "", cues: "", loadMode: "total" }, "press");
   await save("session", { date: today(), title: "Delete sets", status: "draft", note: "", exercises: [
@@ -955,6 +978,33 @@ it("shows a client's workout without any control that could change it", async ()
   expect(dialog.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["ปิด", "ดูสรุปและกล้ามเนื้อ", "คัดลอกสรุปเวท"]);
   fireEvent.click(dialog.getByRole("button", { name: "ปิด" }));
   expect(close).toHaveBeenCalledOnce();
+});
+it("never brings back a workout another device deleted while it was open here", async () => {
+  await save("machine", { name: "Chest Press", thai: "", gym: "WE Fitness", group: "อก", setup: "", cues: "", loadMode: "total" }, "m");
+  await save("session", { date: today(), title: "Open Elsewhere", status: "draft", note: "", gym: "WE Fitness", exercises: [
+    { machineId: "m", loadMode: "total", setup: "", note: "", sets: [{ id: "1", load: 30, reps: 12, warmup: false, done: true }] },
+  ] }, "s");
+  const entries = await allEntries();
+  const notify = vi.fn(), close = vi.fn();
+  render(
+    <Data.Provider value={{
+      readOnly: false, refresh: async () => {}, notify, copy: async () => {}, entries,
+      run: async (fn) => { try { await fn(); } catch (e) { notify(e instanceof Error ? e.message : String(e)); } },
+    }}>
+      <SessionEditor id="s" close={close} />
+    </Data.Provider>,
+  );
+  const dialog = await topDialog();
+  // A sync pulls the deletion made on the other device.
+  const pulled = (await allEntries()).find((e) => e.id === "s")!;
+  await putEntry({ ...pulled, deleted: true, dirty: false, version: 2 });
+  fireEvent.change(dialog.getByLabelText("ฟิตเนส"), { target: { value: "M Fitness" } });
+  await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/ถูกลบจากเครื่องอื่น/)), { timeout: 3000 });
+  const stored = (await allEntries()).find((e) => e.id === "s")!;
+  expect(stored).toMatchObject({ deleted: true, dirty: false, version: 2 });
+  fireEvent.click(dialog.getByRole("button", { name: "ปิด" }));
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect((await allEntries()).find((e) => e.id === "s")).toMatchObject({ deleted: true, dirty: false });
 });
 it("opens set entry within two taps from a machine and joins today's draft", async () => {
   await save(

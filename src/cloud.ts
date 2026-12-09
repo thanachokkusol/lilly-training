@@ -180,6 +180,11 @@ export async function sync(onRecordsReady?: (userId: string) => Promise<void>) {
         const unchanged = current && current.version === row.version && current.kind === row.kind &&
           !!current.deleted === row.deleted && current.data._photoPath === data._photoPath;
         if (!unchanged) validateEntry({ id: row.id, kind: row.kind, data: row.payload });
+        // A photo deleted on any device frees this device's copy, but only while the server keeps the
+        // same file: restoring it from the trash then downloads it again instead of losing the picture.
+        if (row.kind === "photo" && row.deleted && row.payload?._photoPath &&
+            current?.data._photoPath === row.payload._photoPath && (await photoBlob(row.id)))
+          await clearPhotoBlob(row.id);
         if (row.kind === "photo" && !row.deleted) {
           if (current && current.data._photoPath && current.data._photoPath !== data._photoPath)
             await clearPhotoBlob(row.id);

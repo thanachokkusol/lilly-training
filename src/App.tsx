@@ -53,6 +53,7 @@ import type {
 import {
   sandbox,
   allEntries,
+  getEntry,
   save,
   trash,
   restoreEntry,
@@ -2657,7 +2658,9 @@ function StartSession({
       ...recent.flatMap((e) => sessionGyms(entries, e.data))]
       .find((id) => gyms.some((gym) => gym.id === id)) ?? gyms[0]?.id ?? "";
   });
-  const machines = allMachines.filter((e) => e.data.gym === gym || e.data.gym === noGym && portableExercise(e));
+  // A portable card chosen for this workout (e.g. by a program) stays listed even when its card names another gym.
+  const machines = allMachines.filter((e) => e.data.gym === gym ||
+    (portableExercise(e) && (e.data.gym === noGym || selection.includes(e.id))));
   const selectedMachines = selection.filter((id) => machines.some((m) => m.id === id));
   const routines = entries.filter((e) => e.kind === "routine" && !e.deleted && !isObsoleteHomeRoutine(e));
   const [routineId, setRoutineId] = useState<string | null>(null);
@@ -4997,6 +5000,7 @@ export function openDraft(session: Session, entries: Entry[]): Session {
     }),
   };
 }
+const deletedElsewhere = "ครั้งฝึกนี้ถูกลบจากเครื่องอื่นแล้ว ไม่ได้บันทึกการแก้ไข กู้คืนจากถังขยะก่อนถ้าต้องการแก้ต่อ";
 function SessionEditorForm({
   source,
   close,
@@ -5037,6 +5041,8 @@ function SessionEditorForm({
       .then(async () => {
         const text = JSON.stringify(snapshot);
         if (text === savedText.current) return;
+        // A sync may have pulled a deletion made on another device; saving now would quietly undo it.
+        if ((await getEntry(id))?.deleted) throw Error(deletedElsewhere);
         await save("session", snapshot, id);
         savedText.current = text;
       });
@@ -5194,6 +5200,12 @@ function SessionEditorForm({
     if (summary) return close();
     if (finishing.current) return;
     return run(async () => {
+      if ((await getEntry(id))?.deleted) {
+        // Nothing to keep: the workout is in the trash, where it can still be restored.
+        finishing.current = true;
+        close();
+        throw Error(deletedElsewhere);
+      }
       await saveDraft(latest.current);
       close();
     });
@@ -5470,8 +5482,9 @@ function SessionEditorForm({
                     className="danger"
                     onClick={() =>
                       run(async () => {
+                        finishing.current = true;
                         await writeQueue.current.catch(() => {});
-                        await trash(id);
+                        await trash(id).catch((error) => { finishing.current = false; throw error; });
                         close();
                       }, "ย้ายการฝึกเข้าถังขยะแล้ว")
                     }
