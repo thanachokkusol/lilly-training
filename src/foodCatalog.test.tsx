@@ -26,7 +26,7 @@ describe("built-in food catalog", () => {
   });
 
   it("finds Thai and English names and ranks names that start with the query first", () => {
-    expect(searchFoods("อกไก่")[0].name).toMatch(/^อกไก่/);
+    expect(searchFoods("อกไก่")[0].name).toBe("อกไก่ (สุก ไม่มีหนัง)");
     expect(searchFoods("ไข่ต้ม").map((food) => food.name)).toContain("ไข่ไก่ต้ม");
     expect(searchFoods("pad thai")[0].name).toBe("ผัดไทยกุ้ง");
     expect(searchFoods("ข้าว กะเพรา").every((food) => food.name.includes("กะเพรา"))).toBe(true);

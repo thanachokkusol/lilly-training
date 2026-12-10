@@ -337,7 +337,8 @@ export function searchFoods(query: string, limit = 8): CatalogFood[] {
     .filter((food) => words.every((word) => food.search.includes(word)))
     .map((food) => {
       const name = normalize(food.name);
-      const rank = (name.startsWith(words[0]) ? 0 : name.includes(words[0]) ? 1 : 2);
+      // Raw ingredients are weighed less often than cooked food, so they come after it.
+      const rank = (name.startsWith(words[0]) ? 0 : name.includes(words[0]) ? 1 : 2) + (food.name.includes("(ดิบ)") ? 0.5 : 0);
       return { food, rank };
     })
     .sort((a, b) => a.rank - b.rank || a.food.name.length - b.food.name.length)
