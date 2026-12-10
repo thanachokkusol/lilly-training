@@ -39,6 +39,8 @@ import {
 } from "./nutritionImages";
 import { catalogItem, searchFoods, servingLabel } from "./foodCatalog";
 import { DailySummary } from "./NutritionSummary";
+import { dailyGoal, goalSettings, type GoalSettings } from "./nutritionGoals";
+import type { Entry } from "./types";
 import { copyText } from "./clipboard";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { addDays, dateLabel, weekOf } from "./core";
@@ -46,6 +48,10 @@ import "./nutrition.css";
 
 export { nutritionReport } from "./nutritionCloud";
 type JournalProps = { userId: string; clientId?: string };
+type PageProps = JournalProps & {
+  entries?: Entry[];
+  saveGoal?: (settings: GoalSettings) => Promise<void>;
+};
 const today = () => localMealTime().slice(0, 10);
 
 function SelectedPhoto({ blob }: { blob: Blob }) {
@@ -688,7 +694,7 @@ function nutritionFoodIdeas(
       : "ยอดที่บันทึกถึงเป้าที่ตั้งแล้ว";
 }
 
-export function NutritionPage({ userId, clientId }: JournalProps) {
+export function NutritionPage({ userId, clientId, entries = [], saveGoal }: PageProps) {
   const [day, setDay] = useState(today);
   const [editing, setEditing] = useState<Meal["meal_type"] | null>(null);
   const [revision, setRevision] = useState(0);
@@ -698,6 +704,8 @@ export function NutritionPage({ userId, clientId }: JournalProps) {
   const records = data?.records.filter((record) => record.meal.confirmed) ?? [];
   const meals = records.map((record) => record.meal);
   const totals = nutritionTotals(meals);
+  const settings = goalSettings(entries);
+  const goal = settings.auto ? dailyGoal(entries, day, settings) : null;
   async function copyReport(withPhotos: boolean) {
     const text = formatNutritionReport(day, meals);
     try {
@@ -779,9 +787,18 @@ export function NutritionPage({ userId, clientId }: JournalProps) {
       {records.some((record) => record.pending) && (
         <p>มีมื้อที่บันทึกบนเครื่องและกำลังรอซิงก์</p>
       )}
+      {data && (records.length > 0 || goal) && (
+        <DailySummary
+          totals={totals}
+          meals={meals}
+          target={goal ?? target}
+          goal={goal}
+          onSettings={saveGoal ? (next) => void saveGoal(next) : undefined}
+          onUseAuto={saveGoal && !settings.auto ? () => void saveGoal({ ...settings, auto: true }) : undefined}
+        />
+      )}
       {records.length > 0 && (
         <>
-          <DailySummary totals={totals} meals={meals} target={target} />
           <ol className="nutrition-timeline">
             {records.map((record) => {
               const { meal } = record;

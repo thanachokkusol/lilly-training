@@ -317,3 +317,69 @@
   margin: 0;
   font-size: 0.85rem;
 }
+
+.goal-explain {
+  padding-top: 0.8rem;
+  border-top: 1px solid #e3ebdd;
+  font-size: 0.88rem;
+}
+
+.goal-explain summary {
+  cursor: pointer;
+  color: #254835;
+  font-weight: 600;
+}
+
+.goal-explain ol {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.7rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-explain li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.goal-explain li > span:first-child {
+  color: #5b6b60;
+}
+
+.goal-explain .goal-exercise {
+  padding-inline-start: 0.9rem;
+  font-size: 0.82rem;
+}
+
+.goal-explain .goal-total {
+  padding-top: 0.4rem;
+  border-top: 1px dashed #d3dfca;
+  font-size: 0.95rem;
+}
+
+.goal-explain .goal-total span {
+  color: #1f2d24;
+}
+
+.goal-settings {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.7rem 0;
+}
+
+.goal-settings label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.goal-settings button,
+.goal-auto {
+  justify-self: start;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #254835;
+  border-radius: 999px;
+  background: #fff;
+  color: #254835;
+}

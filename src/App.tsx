@@ -147,6 +147,7 @@ import { exerciseDemoLink, exerciseGuide, exerciseGuideFrames, homeCoachRoutine,
 import { inBodyNumbers, inBodySegments, reportUrl, segmentFields } from "./bodyDetails";
 import { assistedHistoryChanges } from "./assistedHistory";
 import { NutritionPage, nutritionReport } from "./Nutrition";
+import { nutritionGoalId } from "./nutritionGoals";
 import { cardioMix } from "./cardioMix";
 import Stretch, { type StretchResult } from "./Stretch";
 import { planText } from "./stretchPlan";
@@ -891,7 +892,10 @@ export default function App() {
                 <Progress />
               </Suspense>
             ) : page === "nutrition" ? (
-              nutritionUser ? <NutritionPage key={`${nutritionUser}:${viewing?.id ?? ""}`} userId={nutritionUser} clientId={viewing?.id} />
+              nutritionUser ? <NutritionPage key={`${nutritionUser}:${viewing?.id ?? ""}`} userId={nutritionUser} clientId={viewing?.id}
+                entries={viewing ? [...entries.filter(isSharedEntry), ...clientRecords] : entries}
+                saveGoal={viewing ? undefined : (settings) => run(() => save("settings", settings, nutritionGoalId),
+                  settings.auto ? "บันทึกการตั้งเป้าแล้ว" : "เปลี่ยนเป็นเป้าที่ตั้งเองแล้ว")} />
                 : <Empty text="บัญชีนี้ไม่มีสิทธิ์เปิดหน้า Nutrition" />
             ) : page === "history" ? (
               <HistoryPage />

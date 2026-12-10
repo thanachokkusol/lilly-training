@@ -1,4 +1,5 @@
 import { isMuscle, muscleLevels } from "./muscles";
+import { nutritionGoalId, validGoalSettings } from "./nutritionGoals";
 import type { Entry } from "./types";
 import { reportUrl, sizingFields, sizingId, sizingTextFields } from "./bodyDetails";
 const kinds = [
@@ -187,6 +188,8 @@ export function validateEntry(e: Pick<Entry, "id" | "kind" | "data">) {
     ) || new Set(d.gyms.map((g: any) => g.id)).size !== d.gyms.length ||
       new Set(d.gyms.map((g: any) => g.name.trim().toLowerCase())).size !== d.gyms.length)
       throw Error("ข้อมูลยิมไม่ถูกต้องหรือชื่อยิมซ้ำ");
+  } else if (e.kind === "settings" && e.id === nutritionGoalId) {
+    if (!validGoalSettings(d)) throw Error("การตั้งเป้าโภชนาการไม่ถูกต้อง");
   } else if (e.kind === "settings") {
     if (
       !Number.isInteger(d.cardioGoal) ||

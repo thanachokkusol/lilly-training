@@ -1,4 +1,10 @@
-import type { NutritionTarget } from "./nutritionCloud";
+import {
+  activityLevels,
+  goalModes,
+  type DailyGoal,
+  type GoalMode,
+  type GoalSettings,
+} from "./nutritionGoals";
 import {
   mealTypes,
   roundEstimate,
@@ -76,14 +82,112 @@ function EnergyDonut({ shares }: { shares: number[] }) {
   );
 }
 
+export type SummaryTarget = Partial<Record<keyof Nutrients, number | null>>;
+
+function GoalExplanation({
+  goal,
+  onSettings,
+}: {
+  goal: DailyGoal;
+  onSettings?: (settings: GoalSettings) => void;
+}) {
+  const { basis, settings } = goal;
+  const change = (patch: Partial<GoalSettings>) => onSettings?.({ ...settings, ...patch });
+  return (
+    <details className="goal-explain">
+      <summary>เป้าวันนี้คิดจากอะไร</summary>
+      <ol>
+        <li>
+          <span>พลังงานขณะพัก ({basis.bmrSource} · {basis.date})</span>
+          <strong>{number(basis.bmr)}</strong>
+        </li>
+        <li>
+          <span>รวมกิจกรรมประจำวัน ×{settings.activity}</span>
+          <strong>{number(goal.everyday)}</strong>
+        </li>
+        <li>
+          <span>เป้าหมาย: {goalModes[goal.mode].label} ({goalModes[goal.mode].detail})</span>
+          <strong>{number(goal.goalBase)}</strong>
+        </li>
+        {goal.exercise.map((item, index) => (
+          <li key={index} className="goal-exercise">
+            <span>{item.label} {item.minutes} นาที · {item.basis}</span>
+            <span>+{number(item.kcal)}</span>
+          </li>
+        ))}
+        {goal.exercise.length > 0 ? (
+          <li>
+            <span>นับพลังงานจากการออกกำลังกาย {Math.round(settings.eatBack * 100)}%</span>
+            <strong>+{number(goal.exerciseAdded)}</strong>
+          </li>
+        ) : (
+          <li>
+            <span>วันพัก ไม่มีการฝึกหรือคาร์ดิโอที่บันทึก</span>
+            <strong>+0</strong>
+          </li>
+        )}
+        <li className="goal-total">
+          <span>เป้าวันนี้</span>
+          <strong>{number(goal.kcal)} kcal</strong>
+        </li>
+      </ol>
+      <p>
+        โปรตีน {goal.proteinPerKg} ก./กก. × น้ำหนัก {basis.weight} กก. = {goal.protein_g} g ·
+        ไขมันราว 25% ของพลังงาน = {goal.fat_g} g · คาร์บเป็นส่วนที่เหลือ = {goal.carb_g} g
+        วันที่ฝึกหนักขึ้น พลังงานที่เพิ่มจะไปอยู่ที่คาร์บเป็นหลัก
+      </p>
+      {onSettings && (
+        <div className="goal-settings">
+          <label>
+            เป้าหมาย
+            <select value={goal.mode} onChange={(event) => change({ mode: event.target.value as GoalMode })}>
+              {(Object.keys(goalModes) as GoalMode[]).map((mode) => (
+                <option key={mode} value={mode}>
+                  {goalModes[mode].label}{mode === basis.suggestedMode ? " (ตามใบ InBody)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            กิจกรรมระหว่างวัน (ไม่รวมการออกกำลังกาย)
+            <select value={settings.activity} onChange={(event) => change({ activity: Number(event.target.value) })}>
+              {activityLevels.map(([value, label]) => (
+                <option key={value} value={value}>{label} (×{value})</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            นับพลังงานจากการออกกำลังกาย
+            <select value={settings.eatBack} onChange={(event) => change({ eatBack: Number(event.target.value) })}>
+              <option value={0.5}>50% (ระมัดระวัง)</option>
+              <option value={0.75}>75% (แนะนำ)</option>
+              <option value={1}>100%</option>
+            </select>
+          </label>
+          <button type="button" onClick={() => change({ auto: false })}>ใช้เป้าที่ตั้งเองแทน</button>
+        </div>
+      )}
+      <p className="daily-summary-hint">
+        ค่าประมาณเพื่อช่วยวางแผน ไม่ใช่คำแนะนำทางการแพทย์ ถ้าน้ำหนักไม่ลงหรือลงเร็วเกินไปใน 2–3 สัปดาห์ ให้ปรับเป้าหมายหรือคุยกับเทรนเนอร์
+      </p>
+    </details>
+  );
+}
+
 export function DailySummary({
   totals,
   meals,
   target,
+  goal,
+  onSettings,
+  onUseAuto,
 }: {
   totals: Nutrients;
   meals: Meal[];
-  target?: NutritionTarget;
+  target?: SummaryTarget;
+  goal?: DailyGoal | null;
+  onSettings?: (settings: GoalSettings) => void;
+  onUseAuto?: () => void;
 }) {
   const shares = energySplit(totals);
   const byMeal = (Object.keys(mealTypes) as Meal["meal_type"][])
@@ -98,7 +202,9 @@ export function DailySummary({
     <section className="daily-summary" aria-label="สรุปอาหารของวัน">
       <div className="daily-summary-head">
         <h4>สรุปของวัน</h4>
-        <small>ค่าประมาณ</small>
+        <small>
+          {goal ? (goal.exercise.length ? `วันฝึก · เป้าเพิ่ม ${number(goal.exerciseAdded)} kcal` : "วันพัก") : "ค่าประมาณ"}
+        </small>
       </div>
       <div className="daily-summary-main">
         <CalorieRing eaten={totals.kcal} goal={target?.kcal ?? null} />
@@ -146,8 +252,17 @@ export function DailySummary({
           ))}
         </div>
       )}
-      {!target?.kcal && (
-        <p className="daily-summary-hint">ตั้งเป้ารายวันในส่วน "เป้าและไอเดียมื้อถัดไป" ด้านล่าง เพื่อดูว่ากินครบหรือเกินเป้าเท่าไหร่</p>
+      {goal && <GoalExplanation goal={goal} onSettings={onSettings} />}
+      {!goal && onUseAuto && (
+        <button type="button" className="goal-auto" onClick={onUseAuto}>
+          ใช้เป้าอัตโนมัติตาม InBody และการออกกำลังกาย
+        </button>
+      )}
+      {!target?.kcal && !goal && (
+        <p className="daily-summary-hint">
+          ยังไม่มีเป้ารายวัน บันทึกผล InBody หรือน้ำหนักกับเปอร์เซ็นต์ไขมันในหน้า Progress แล้วแอพจะคำนวณเป้าให้
+          หรือตั้งเองในส่วน "เป้าและไอเดียมื้อถัดไป" ด้านล่าง
+        </p>
       )}
     </section>
   );

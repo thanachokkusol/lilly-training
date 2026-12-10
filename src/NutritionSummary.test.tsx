@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { dailyGoal } from "./nutritionGoals";
+import type { Entry } from "./types";
 import { DailySummary, energySplit } from "./NutritionSummary";
 import type { Meal } from "./nutritionData";
 import type { NutritionTarget } from "./nutritionCloud";
@@ -33,7 +35,7 @@ describe("daily nutrition summary", () => {
     expect(screen.getByText("116 g")).toBeTruthy(); // fat has no goal, so no bar
     expect(screen.getByRole("img", { name: "พลังงานมาจาก โปรตีน 18% คาร์บ 47% ไขมัน 35%" })).toBeTruthy();
     expect(screen.getByText("2,200")).toBeTruthy();
-    expect(screen.queryByText(/ตั้งเป้ารายวัน/)).toBeNull();
+    expect(screen.queryByText(/ยังไม่มีเป้ารายวัน/)).toBeNull();
   });
 
   it("shows what is left under the goal, and invites setting one when there is none", () => {
@@ -42,6 +44,25 @@ describe("daily nutrition summary", () => {
     cleanup();
     render(<DailySummary totals={totals} meals={meals} />);
     expect(screen.getByRole("img", { name: "กินแล้ว 3,050 kcal" })).toBeTruthy();
-    expect(screen.getByText(/ตั้งเป้ารายวัน/)).toBeTruthy();
+    expect(screen.getByText(/ยังไม่มีเป้ารายวัน/)).toBeTruthy();
+  });
+
+  it("explains an automatic goal step by step and saves changed settings", () => {
+    const body: Entry = { id: "b", kind: "body", updatedAt: "", version: 1, dirty: false, data: {
+      date: "2026-12-01", weight: 68.2, fat: 22.8, note: "", inBody: { bmr: 1508, fatControl: -5.5, muscleControl: 3.9 } } };
+    const boxing: Entry = { id: "c", kind: "cardio", updatedAt: "", version: 1, dirty: false, data: {
+      date: "2026-12-02", activity: "ต่อยมวย", seconds: 3600, distance: null, speed: null, incline: null, kcal: null,
+      status: "confirmed", walkGoal: false, note: "", week: "" } };
+    const goal = dailyGoal([body, boxing], "2026-12-02")!;
+    const saved: unknown[] = [];
+    render(<DailySummary totals={totals} meals={meals} target={goal} goal={goal} onSettings={(next) => saved.push(next)} />);
+    expect(screen.getByText(`วันฝึก · เป้าเพิ่ม ${goal.exerciseAdded} kcal`)).toBeTruthy();
+    expect(screen.getByText("พลังงานขณะพัก (BMR จาก InBody · 2026-12-01)")).toBeTruthy();
+    expect(screen.getByText(/ต่อยมวย 60 นาที/)).toBeTruthy();
+    expect(screen.getByText(`${goal.kcal.toLocaleString("th-TH")} kcal`)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("เป้าหมาย"), { target: { value: "cut" } });
+    expect(saved).toEqual([{ auto: true, activity: 1.3, eatBack: 0.75, mode: "cut" }]);
+    fireEvent.click(screen.getByRole("button", { name: "ใช้เป้าที่ตั้งเองแทน" }));
+    expect(saved[1]).toMatchObject({ auto: false });
   });
 });
