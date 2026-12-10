@@ -167,9 +167,6 @@ function GoalExplanation({
           <button type="button" onClick={() => change({ auto: false })}>ใช้เป้าที่ตั้งเองแทน</button>
         </div>
       )}
-      <p className="daily-summary-hint">
-        ค่าประมาณเพื่อช่วยวางแผน ไม่ใช่คำแนะนำทางการแพทย์ ถ้าน้ำหนักไม่ลงหรือลงเร็วเกินไปใน 2–3 สัปดาห์ ให้ปรับเป้าหมายหรือคุยกับเทรนเนอร์
-      </p>
     </details>
   );
 }
