@@ -37,6 +37,7 @@ import {
   nutritionCollage,
   prepareMealPhoto,
 } from "./nutritionImages";
+import { catalogItem, searchFoods, servingLabel } from "./foodCatalog";
 import { copyText } from "./clipboard";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { addDays, dateLabel, weekOf } from "./core";
@@ -128,6 +129,52 @@ function useNutritionMeals(
     };
   }, [key, userId, clientId, first, last, revision]);
   return data?.key === key ? data : undefined;
+}
+
+function FoodPicker({ onPick }: { onPick: (item: FoodItem) => void }) {
+  const [query, setQuery] = useState("");
+  const found = searchFoods(query);
+  const pick = (item: FoodItem) => {
+    onPick(item);
+    setQuery("");
+  };
+  return (
+    <div className="food-picker">
+      <label>
+        ค้นหาจากคลังอาหาร
+        <input
+          type="search"
+          value={query}
+          placeholder="เช่น อกไก่ ข้าวผัด ไข่ต้ม"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
+      {query.trim() !== "" && (
+        found.length ? (
+          <ul aria-label="อาหารที่พบ">
+            {found.map((food) => (
+              <li key={food.name}>
+                <span>
+                  <strong>{food.name}</strong>
+                  <small>100 ก. ≈ {roundEstimate(food.per100g.kcal)} kcal · โปรตีน {roundEstimate(food.per100g.protein_g)} g</small>
+                </span>
+                <span className="food-picker-units">
+                  {food.servings.map((serving) => (
+                    <button key={serving.unit} type="button" onClick={() => pick(catalogItem(food, serving))}>
+                      {servingLabel(food, serving)}
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => pick(catalogItem(food))}>ใส่เป็นกรัม</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>ไม่พบในคลัง พิมพ์ชื่อและตัวเลขเองด้านล่างได้</p>
+        )
+      )}
+    </div>
+  );
 }
 
 function MealEditor({
@@ -239,6 +286,13 @@ function MealEditor({
         {items.map((item, index) => (
           <fieldset key={index}>
             <legend>รายการที่ {index + 1}</legend>
+            <FoodPicker
+              onPick={(food) =>
+                setItems((current) =>
+                  current.map((item, position) => (position === index ? food : item)),
+                )
+              }
+            />
             <div className="nutrition-row">
               <label>
                 ชื่ออาหาร

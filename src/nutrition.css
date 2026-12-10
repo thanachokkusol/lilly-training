@@ -134,3 +134,55 @@
   background: #254835;
   color: #fff;
 }
+
+.food-picker {
+  display: grid;
+  gap: 0.4rem;
+  margin-block-end: 0.6rem;
+}
+
+.food-picker input[type="search"] {
+  width: 100%;
+}
+
+.food-picker ul {
+  display: grid;
+  gap: 0.4rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.food-picker li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #d3dfca;
+  border-radius: 0.55rem;
+}
+
+.food-picker li > span:first-child {
+  display: grid;
+}
+
+.food-picker small {
+  color: #5b6b60;
+}
+
+.food-picker-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.nutrition-card .food-picker-units button {
+  min-height: 40px;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #254835;
+  border-radius: 999px;
+  background: #fff;
+  color: #254835;
+  font-size: 0.85rem;
+}
