@@ -8,9 +8,11 @@ import {
 import {
   mealTypes,
   roundEstimate,
+  type FoodItem,
   type Meal,
   type Nutrients,
 } from "./nutritionData";
+import { remainingOf, suggestMeals } from "./nutritionSuggest";
 
 const macros = [
   { key: "protein_g", label: "โปรตีน", kcalPerGram: 4, color: "#378add", track: "#e6f1fb" },
@@ -79,6 +81,53 @@ function EnergyDonut({ shares }: { shares: number[] }) {
         return arc;
       })}
     </svg>
+  );
+}
+
+function LeftToEat({
+  goal,
+  totals,
+  onPick,
+}: {
+  goal: SummaryTarget;
+  totals: Nutrients;
+  onPick?: (items: FoodItem[]) => void;
+}) {
+  const left = remainingOf(goal as Partial<Nutrients>, totals);
+  const ideas = onPick ? suggestMeals(left) : [];
+  const done = left.kcal < 80;
+  return (
+    <section className="left-to-eat" aria-label="เหลือกินได้วันนี้">
+      <div className="left-to-eat-head">
+        <h4>{left.kcal < 0 ? "วันนี้เกินเป้าแล้ว" : done ? "วันนี้ครบเป้าแล้ว" : "เหลือกินได้อีก"}</h4>
+        <strong>{left.kcal < 0 ? `+${number(-left.kcal)}` : number(left.kcal)} kcal</strong>
+      </div>
+      <div className="left-to-eat-macros">
+        {macros.map((macro) => (
+          <span key={macro.key} className={left[macro.key] < 0 ? "over" : undefined}>
+            <i style={{ background: macro.color }} aria-hidden="true" />
+            {macro.label} {left[macro.key] < 0 ? `เกิน ${roundEstimate(-left[macro.key])}` : `${roundEstimate(left[macro.key])}`} g
+          </span>
+        ))}
+      </div>
+      {ideas.length > 0 && (
+        <ul className="meal-ideas" aria-label="เมนูแนะนำ">
+          {ideas.map((idea, index) => (
+            <li key={index}>
+              <div>
+                <small>{idea.title}</small>
+                <strong>{idea.items.map((item) => `${item.name} ${item.amount} ${item.unit}`).join(" + ")}</strong>
+                <span>
+                  {number(idea.totals.kcal)} kcal · โปรตีน {roundEstimate(idea.totals.protein_g)} g ·
+                  คาร์บ {roundEstimate(idea.totals.carb_g)} g · ไขมัน {roundEstimate(idea.totals.fat_g)} g
+                </span>
+              </div>
+              <button type="button" onClick={() => onPick?.(idea.items)}>บันทึกมื้อนี้</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -178,6 +227,7 @@ export function DailySummary({
   goal,
   onSettings,
   onUseAuto,
+  onPick,
 }: {
   totals: Nutrients;
   meals: Meal[];
@@ -185,6 +235,7 @@ export function DailySummary({
   goal?: DailyGoal | null;
   onSettings?: (settings: GoalSettings) => void;
   onUseAuto?: () => void;
+  onPick?: (items: FoodItem[]) => void;
 }) {
   const shares = energySplit(totals);
   const byMeal = (Object.keys(mealTypes) as Meal["meal_type"][])
@@ -249,6 +300,7 @@ export function DailySummary({
           ))}
         </div>
       )}
+      {target?.kcal ? <LeftToEat goal={target} totals={totals} onPick={onPick} /> : null}
       {goal && <GoalExplanation goal={goal} onSettings={onSettings} />}
       {!goal && onUseAuto && (
         <button type="button" className="goal-auto" onClick={onUseAuto}>

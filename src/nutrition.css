@@ -383,3 +383,90 @@
   background: #fff;
   color: #254835;
 }
+
+.left-to-eat {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.75rem;
+  background: #eef6f1;
+}
+
+.left-to-eat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.left-to-eat-head h4 {
+  margin: 0;
+}
+
+.left-to-eat-head strong {
+  font-size: 1.25rem;
+  color: #0f6e56;
+}
+
+.left-to-eat-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: 0.85rem;
+}
+
+.left-to-eat-macros i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 0.35rem;
+  border-radius: 50%;
+}
+
+.left-to-eat-macros .over {
+  color: #c2471d;
+}
+
+.meal-ideas {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meal-ideas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #d3dfca;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.meal-ideas li > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.meal-ideas small,
+.meal-ideas span {
+  color: #5b6b60;
+  font-size: 0.8rem;
+}
+
+.meal-ideas strong {
+  font-size: 0.92rem;
+}
+
+.meal-ideas button {
+  flex: none;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: #254835;
+  color: #fff;
+  font-size: 0.82rem;
+}

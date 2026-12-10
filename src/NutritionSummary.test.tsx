@@ -65,4 +65,23 @@ describe("daily nutrition summary", () => {
     fireEvent.click(screen.getByRole("button", { name: "ใช้เป้าที่ตั้งเองแทน" }));
     expect(saved[1]).toMatchObject({ auto: false });
   });
+
+  it("shows what is left to eat with meal ideas that can be logged in one tap", () => {
+    const picked: unknown[] = [];
+    const goal = { kcal: 2150, protein_g: 136, carb_g: 267, fat_g: 60 };
+    render(<DailySummary totals={{ kcal: 1400, protein_g: 70, carb_g: 180, fat_g: 45 }} meals={meals} target={goal}
+      onPick={(items) => picked.push(items)} />);
+    const card = screen.getByRole("region", { name: "เหลือกินได้วันนี้" });
+    expect(card.textContent).toContain("เหลือกินได้อีก");
+    expect(card.textContent).toContain("750 kcal");
+    expect(card.textContent).toContain("โปรตีน 66 g");
+    const buttons = screen.getAllByRole("button", { name: "บันทึกมื้อนี้" });
+    expect(buttons).toHaveLength(3);
+    fireEvent.click(buttons[0]);
+    expect(picked[0]).toEqual(expect.arrayContaining([expect.objectContaining({ unit: expect.any(String) })]));
+    cleanup();
+    render(<DailySummary totals={totals} meals={meals} target={goal} />);
+    expect(screen.getByRole("region", { name: "เหลือกินได้วันนี้" }).textContent).toContain("วันนี้เกินเป้าแล้ว+900 kcal");
+    expect(screen.queryByRole("button", { name: "บันทึกมื้อนี้" })).toBeNull();
+  });
 });

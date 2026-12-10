@@ -40,6 +40,7 @@ import {
 import { catalogItem, searchFoods, servingLabel } from "./foodCatalog";
 import { DailySummary } from "./NutritionSummary";
 import { dailyGoal, goalSettings, type GoalSettings } from "./nutritionGoals";
+import { mealTypeAt } from "./nutritionSuggest";
 import type { Entry } from "./types";
 import { copyText } from "./clipboard";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -188,14 +189,16 @@ function MealEditor({
   userId,
   day,
   initialType,
+  initialItems,
   onSave,
 }: {
   userId: string;
   day: string;
   initialType: Meal["meal_type"];
+  initialItems?: FoodItem[];
   onSave: (day: string) => void;
 }) {
-  const [items, setItems] = useState<FoodItem[]>([emptyItem()]);
+  const [items, setItems] = useState<FoodItem[]>(() => initialItems?.length ? initialItems : [emptyItem()]);
   const [time, setTime] = useState(day + "T" + localMealTime().slice(11));
   const [type, setType] = useState(initialType);
   const [photos, setPhotos] = useState<Blob[]>([]);
@@ -700,6 +703,7 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
   const [target, setTarget] = useState<NutritionTarget>();
+  const [prefill, setPrefill] = useState<{ items: FoodItem[]; at: number }>();
   const data = useNutritionMeals(userId, clientId, day, day, revision);
   const records = data?.records.filter((record) => record.meal.confirmed) ?? [];
   const meals = records.map((record) => record.meal);
@@ -762,7 +766,7 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
           {(Object.keys(mealTypes) as Meal["meal_type"][]).map((type) => {
             const count = meals.filter((meal) => meal.meal_type === type).length;
             return <button type="button" key={type} aria-pressed={editing === type}
-              onClick={() => setEditing(editing === type ? null : type)}>
+              onClick={() => { setPrefill(undefined); setEditing(editing === type ? null : type); }}>
               <strong>{mealTypes[type]}</strong>
               <span>{count ? `${count} บันทึก · เพิ่ม` : "+ บันทึก"}</span>
             </button>;
@@ -771,13 +775,15 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
       )}
       {editing && (
         <MealEditor
-          key={`${day}:${editing}`}
+          key={`${day}:${editing}:${prefill?.at ?? ""}`}
           userId={userId}
           day={day}
           initialType={editing}
+          initialItems={prefill?.items}
           onSave={(newDay) => {
             setDay(newDay);
             setEditing(null);
+            setPrefill(undefined);
             setRevision((value) => value + 1);
             setMessage("บันทึกมื้อบนเครื่องแล้ว");
           }}
@@ -795,6 +801,13 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
           goal={goal}
           onSettings={saveGoal ? (next) => void saveGoal(next) : undefined}
           onUseAuto={saveGoal && !settings.auto ? () => void saveGoal({ ...settings, auto: true }) : undefined}
+          onPick={!clientId && day === today() ? (items) => {
+            setPrefill({ items, at: Date.now() });
+            setEditing(mealTypeAt());
+            setMessage("");
+            requestAnimationFrame(() => document.querySelector(".nutrition-editor")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          } : undefined}
         />
       )}
       {records.length > 0 && (
