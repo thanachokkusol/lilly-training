@@ -38,6 +38,7 @@ import {
   prepareMealPhoto,
 } from "./nutritionImages";
 import { catalogItem, searchFoods, servingLabel } from "./foodCatalog";
+import { DailySummary } from "./NutritionSummary";
 import { copyText } from "./clipboard";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { addDays, dateLabel, weekOf } from "./core";
@@ -441,9 +442,11 @@ function NutritionSettings({
   clientId,
   day,
   totals,
+  onTarget,
 }: JournalProps & {
   day: string;
   totals?: ReturnType<typeof nutritionTotals>;
+  onTarget?: (target: NutritionTarget | undefined) => void;
 }) {
   const target = clientId ?? userId;
   const [feedback, setFeedback] = useState<NutritionFeedback[]>([]);
@@ -528,6 +531,7 @@ function NutritionSettings({
       (row) =>
         row.valid_from === targets[0]?.valid_from && row.set_by === target,
     ) ?? targets[0];
+  useEffect(() => onTarget?.(active), [active, onTarget]);
   return (
     <>
       <h4>คำแนะนำจากผู้ดูแล</h4>
@@ -689,6 +693,7 @@ export function NutritionPage({ userId, clientId }: JournalProps) {
   const [editing, setEditing] = useState<Meal["meal_type"] | null>(null);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
+  const [target, setTarget] = useState<NutritionTarget>();
   const data = useNutritionMeals(userId, clientId, day, day, revision);
   const records = data?.records.filter((record) => record.meal.confirmed) ?? [];
   const meals = records.map((record) => record.meal);
@@ -736,6 +741,7 @@ export function NutritionPage({ userId, clientId }: JournalProps) {
             onChange={(event) => {
               if (event.target.value) {
                 setDay(event.target.value);
+                setTarget(undefined);
                 setMessage("");
                 setEditing(null);
               }
@@ -775,14 +781,7 @@ export function NutritionPage({ userId, clientId }: JournalProps) {
       )}
       {records.length > 0 && (
         <>
-          <h4>ยอดรวมของวัน (ค่าประมาณ)</h4>
-          <div className="nutrition-row">
-            {nutrientKeys.map((key) => (
-              <span key={key}>
-                {nutrients[key]} <strong>{totals[key]}</strong>
-              </span>
-            ))}
-          </div>
+          <DailySummary totals={totals} meals={meals} target={target} />
           <ol className="nutrition-timeline">
             {records.map((record) => {
               const { meal } = record;
@@ -842,6 +841,7 @@ export function NutritionPage({ userId, clientId }: JournalProps) {
           clientId={clientId}
           day={day}
           totals={meals.length ? totals : undefined}
+          onTarget={setTarget}
         />
         </section>
       )}

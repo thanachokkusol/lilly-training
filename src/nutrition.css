@@ -186,3 +186,134 @@
   color: #254835;
   font-size: 0.85rem;
 }
+
+.daily-summary {
+  display: grid;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #d3dfca;
+  border-radius: 0.9rem;
+  background: #fff;
+}
+
+.daily-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.daily-summary-head small,
+.daily-summary-hint,
+.energy-split > div > span:first-child,
+.meal-kcal span {
+  color: #5b6b60;
+}
+
+.daily-summary-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.calorie-ring {
+  width: 150px;
+  height: 150px;
+  flex: none;
+}
+
+.calorie-ring .ring-value {
+  font-size: 26px;
+  font-weight: 600;
+  fill: #1f2d24;
+}
+
+.calorie-ring .ring-label,
+.calorie-ring .ring-left,
+.calorie-ring .ring-over {
+  font-size: 11.5px;
+  fill: #5b6b60;
+}
+
+.calorie-ring .ring-left {
+  fill: #0f6e56;
+}
+
+.calorie-ring .ring-over {
+  fill: #c2471d;
+}
+
+.macro-bars {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+}
+
+.macro-bar > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.macro-track {
+  height: 8px;
+  margin-top: 0.3rem;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.macro-track > div {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.energy-split {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #e3ebdd;
+  font-size: 0.9rem;
+}
+
+.energy-donut {
+  width: 96px;
+  height: 96px;
+  flex: none;
+}
+
+.energy-split > div {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.energy-split i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 0.4rem;
+  border-radius: 2px;
+}
+
+.meal-kcal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #e3ebdd;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.meal-kcal > div {
+  display: grid;
+  padding: 0.45rem;
+  border-radius: 0.55rem;
+  background: #f1f5ee;
+}
+
+.daily-summary-hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
