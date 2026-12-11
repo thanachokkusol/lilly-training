@@ -158,7 +158,7 @@ import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound"
 import { copyText } from "./clipboard";
 import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
 import { CatalogDetail, CatalogSearch, ImageCredit, anatomyGuideFor, anatomyImageUrl, catalogPreviewUrl, useCatalog } from "./ExerciseLibrary";
-import { benchClimberGuide, bosuBurpeeGuide, bosuClimberGuide, weightedTubePressGuide } from "./anatomyGuides";
+import { benchClimberGuide, bosuBurpeeGuide, bosuClimberGuide, kettlebellRdlGuide, weightedTubePressGuide } from "./anatomyGuides";
 import { catalogHowToText, equipmentLabels, matchesExercise, noGym, searchCatalog, type CatalogItem } from "./catalog";
 import { catalogLinks } from "./catalogLinks";
 import { identifiedJettMachine, isPendingMachine, jettIdentification, withoutDuplicateJettCards } from "./pendingMachines";
@@ -1683,11 +1683,15 @@ function machineVariants(entries: Entry[], machine: Machine, includeCatalog = fa
 function machineAnatomy(m: Machine) {
   const name = m.name.trim().toLowerCase();
   const benchClimber = name === "elbow plank mountain climber (ม้านั่ง)";
-  const catalogId = benchClimber ? "bench-elbow-plank-mountain-climber" : catalogIdOf(m);
+  const kettlebellRdl = name === "kettlebell romanian deadlift (rdl)";
+  const catalogId = benchClimber ? "bench-elbow-plank-mountain-climber"
+    : kettlebellRdl ? "kettlebell-romanian-deadlift"
+    : catalogIdOf(m);
   const usesBosu = name === "mountain climber" && /bosu|โบสุ/i.test(m.setup ?? "");
   const guide = name === "overhead press (ท่อน้ำหนัก)" ? weightedTubePressGuide
     : name === "bosu burpee" ? bosuBurpeeGuide
     : benchClimber ? benchClimberGuide
+    : kettlebellRdl ? kettlebellRdlGuide
     : usesBosu ? bosuClimberGuide : anatomyGuideFor(catalogId);
   const mode = m.anatomyPhoto?.catalogId === catalogId ? m.anatomyPhoto?.mode : undefined;
   return { catalogId, guide, mode, visible: mode === "hidden" ? undefined : guide };

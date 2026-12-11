@@ -25,6 +25,11 @@ export const benchClimberGuide: AnatomyGuide = {
   description: "วางศอกบนม้านั่งแล้วดึงเข่าเข้าหาลำตัวสลับข้าง · Elbow Plank Mountain Climber",
 };
 
+export const kettlebellRdlGuide: AnatomyGuide = {
+  file: "kettlebell-romanian-deadlift.jpg",
+  description: "พับสะโพกถือเคตเทิลเบลสองมือชิดขา เน้นต้นขาด้านหลังและก้น · Kettlebell Romanian Deadlift",
+};
+
 export const anatomyGuides: Readonly<Partial<Record<string, AnatomyGuide>>> = {
   "9264ADA1": { file: "luna-9264ada1.jpg", description: "กางแขนไหล่หลัง ทีละแขน (เคเบิล) · Reverse Fly Single Arm (Cable)" },
   "7D1BD41D": { file: "luna-7d1bd41d.jpg", description: "สาวเชือกลากเลื่อน · Sled Pull" },
