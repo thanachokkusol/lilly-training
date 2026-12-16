@@ -25,6 +25,11 @@ export const benchClimberGuide: AnatomyGuide = {
   description: "วางศอกบนม้านั่งแล้วดึงเข่าเข้าหาลำตัวสลับข้าง · Elbow Plank Mountain Climber",
 };
 
+export const tricepsVBarGuide: AnatomyGuide = {
+  file: "triceps-pushdown-v-bar.jpg",
+  description: "กดเคเบิลด้ามตัววีแบบแข็งจากงอศอกจนเหยียดแขน เน้นกล้ามหลังแขน",
+};
+
 export const kettlebellRdlGuide: AnatomyGuide = {
   file: "kettlebell-romanian-deadlift.jpg",
   description: "พับสะโพกถือเคตเทิลเบลสองมือชิดขา เน้นต้นขาด้านหลังและก้น · Kettlebell Romanian Deadlift",
