@@ -158,8 +158,8 @@ import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound"
 import { copyText } from "./clipboard";
 import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
 import { CatalogDetail, CatalogSearch, ImageCredit, anatomyGuideFor, anatomyImageUrl, catalogPreviewUrl, useCatalog } from "./ExerciseLibrary";
-import { benchClimberGuide, bosuBurpeeGuide, bosuClimberGuide, kettlebellRdlGuide, tricepsVBarGuide, weightedTubePressGuide } from "./anatomyGuides";
-import { catalogHowToText, equipmentLabels, matchesExercise, noGym, searchCatalog, type CatalogItem } from "./catalog";
+import { benchClimberGuide, bosuBurpeeGuide, bosuClimberGuide, kettlebellRdlGuide, medicineBallCrunchGuide, tricepsVBarGuide, weightedTubePressGuide } from "./anatomyGuides";
+import { catalogHowToText, equipmentLabels, matchesExercise, mergedHowTo, noGym, searchCatalog, type CatalogItem } from "./catalog";
 import { catalogLinks } from "./catalogLinks";
 import { identifiedJettMachine, isPendingMachine, jettIdentification, withoutDuplicateJettCards } from "./pendingMachines";
 import { catalogIdOf, categoryLabel, categoryOf, legacyGroup, legMuscles, muscleIds, muscleLabels, musclesFor,
@@ -1685,9 +1685,11 @@ function machineAnatomy(m: Machine) {
   const benchClimber = name === "elbow plank mountain climber (ม้านั่ง)";
   const kettlebellRdl = name === "kettlebell romanian deadlift (rdl)";
   const tricepsVBar = name === "triceps pushdown (v-bar)";
+  const ballCrunch = name === "medicine ball crunch";
   const catalogId = benchClimber ? "bench-elbow-plank-mountain-climber"
     : kettlebellRdl ? "kettlebell-romanian-deadlift"
     : tricepsVBar ? "triceps-pushdown-v-bar"
+    : ballCrunch ? "medicine-ball-crunch"
     : catalogIdOf(m);
   const usesBosu = name === "mountain climber" && /bosu|โบสุ/i.test(m.setup ?? "");
   const guide = name === "overhead press (ท่อน้ำหนัก)" ? weightedTubePressGuide
@@ -1695,6 +1697,7 @@ function machineAnatomy(m: Machine) {
     : benchClimber ? benchClimberGuide
     : kettlebellRdl ? kettlebellRdlGuide
     : tricepsVBar ? tricepsVBarGuide
+    : ballCrunch ? medicineBallCrunchGuide
     : usesBosu ? bosuClimberGuide : anatomyGuideFor(catalogId);
   const mode = m.anatomyPhoto?.catalogId === catalogId ? m.anatomyPhoto?.mode : undefined;
   return { catalogId, guide, mode, visible: mode === "hidden" ? undefined : guide };
@@ -1778,12 +1781,14 @@ function sharedNote(entries: Entry[], machine: Entry, field: "setup" | "cues", c
 }
 async function saveSharedNote(entries: Entry[], machine: Entry, field: "setup" | "cues", text: string) {
   for (const v of exerciseVariants(entries, machine))
-    if (String(v.data[field] ?? "") !== text || (field === "cues" && !v.data.howToMerged))
-      await save("machine", { ...v.data, [field]: text, ...(field === "cues" && { howToMerged: true }) }, v.id);
+    if (String(v.data[field] ?? "") !== text || (field === "cues" && !v.data.howToOverride))
+      await save("machine", { ...v.data, [field]: text, ...(field === "cues" && { howToMerged: false, howToOverride: true }) }, v.id);
 }
-function LibraryHowTo({ item }: { item?: CatalogItem }) {
-  if (!item) return null;
-  return <details><summary>วิธีทำละเอียดจากคลังสากล</summary><p className="preserve">{catalogHowToText(item)}</p></details>;
+function exerciseHowTo(entries: Entry[], machine: Entry, catalog?: CatalogItem[] | null) {
+  const own = sharedNote(entries, machine, "cues", catalog);
+  if (machine.data.howToOverride) return own;
+  const item = catalog?.find((candidate) => candidate.id === catalogIdOf(machine.data));
+  return mergedHowTo(own, item);
 }
 
 type GalleryItem = { key: string; photoId?: string; src?: string; label: string; machineId: string };
@@ -2240,13 +2245,12 @@ function MachineDetail({ id, close, selectMachine }: {
           <p className="preserve">{isStretch(id) ? planText(id) : sharedNote(entries, e, "setup") || "ยังไม่มีบันทึก"}</p>
         </div>
         <div>
-          <h4>วิธีเล่น</h4>
-          <p className="preserve">{sharedNote(entries, e, "cues", howToCatalog) || "ยังไม่มีบันทึก"}</p>
+          <ReadEdit label="วิธีเล่น" value={exerciseHowTo(entries, e, howToCatalog)} empty="ยังไม่มีบันทึก" multiline
+            save={(cues) => saveSharedNote(entries, e, "cues", cues)} />
           {exerciseDemoLink(m.name) && (
             <a className="text-button" href={exerciseDemoLink(m.name)} target="_blank" rel="noreferrer">ดูตัวอย่างท่า</a>
           )}
         </div>
-        <LibraryHowTo item={howToCatalog?.find((item) => item.id === catalogIdOf(m))} />
         <div>
           <h4>รูปเครื่อง</h4>
           <p className="muted edit-only">วางรูปที่คัดลอกไว้เพื่อเพิ่มรูปได้</p>
@@ -5603,17 +5607,17 @@ function FocusGallery({ machineId }: { machineId: string }) {
   );
 }
 /** Text that is read far more often than changed: shown as text, editable after ✏️ แก้. */
-function ReadEdit({ label, value, empty, placeholder, multiline, save }: {
+export function ReadEdit({ label, value, empty, placeholder, multiline, save }: {
   label: string; value: string; empty: string; placeholder?: string; multiline?: boolean;
   save?: (value: string) => void | Promise<unknown>;
 }) {
-  const { run } = useData();
+  const { run, readOnly } = useData();
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="read-edit">
       <div className="read-edit-head">
-        <span className="eyebrow">{label}</span>
-        {save && draft === null && (
+        <h4 className="eyebrow">{label}</h4>
+        {save && !readOnly && draft === null && (
           <button type="button" className="text-button" aria-label={`แก้${label}`} onClick={() => setDraft(value)}>
             <Pencil size={14} /> แก้
           </button>
@@ -5804,11 +5808,10 @@ function ExerciseFocus({
           if (own) await saveSharedNote(entries, own, "setup", setup);
         }} />
       <div className="how-to merged">
-        <ReadEdit label="วิธีเล่น" value={own ? sharedNote(entries, own, "cues", catalog) : ""} empty="ยังไม่ได้เขียนวิธีเล่น" multiline
+        <ReadEdit label="วิธีเล่น" value={own ? exerciseHowTo(entries, own, catalog) : ""} empty="ยังไม่ได้เขียนวิธีเล่น" multiline
           placeholder="ขั้นตอน / จุดที่ต้องระวัง / สิ่งที่โค้ชแนะนำ"
           save={own ? (cues) => saveSharedNote(entries, own, "cues", cues) : undefined} />
       </div>
-      <LibraryHowTo item={m ? catalog?.find((item) => item.id === catalogIdOf(m)) : undefined} />
       {m && !isStretch(x.machineId) && <section>
         <h4>ท่านี้ได้อะไร</h4>
         <ExerciseMuscleMap machine={m} />

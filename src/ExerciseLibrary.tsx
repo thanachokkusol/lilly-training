@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, Dumbbell, Plus } from "lucide-react";
-import { Modal, useData } from "./App";
+import { Modal, ReadEdit, useData } from "./App";
 import { ExerciseMuscleMap } from "./WorkoutSummary";
 import { allEntries, save } from "./db";
-import { catalogMachineId, equipmentLabels, isPortableEquipment, loadCatalog, machineFromCatalog, machinesOf, noGym, recordLabels, searchCatalog, type CatalogItem } from "./catalog";
+import { catalogHowToText, catalogMachineId, equipmentLabels, isPortableEquipment, loadCatalog, machineFromCatalog, machinesOf, noGym, recordLabels, searchCatalog, type CatalogItem } from "./catalog";
 import { gymName, gymsFor } from "./gyms";
 import { categoryLabel } from "./muscles";
 import type { Entry } from "./types";
@@ -107,8 +107,13 @@ export function CatalogDetail({ item, close, openMachine }: { item: CatalogItem;
         <ExerciseMuscleMap machine={{ name: item.en, group: "", catalogId: item.id }} />
         {item.detail && <p><strong>อุปกรณ์</strong> · {item.detail}</p>}
         <div>
-          <h4>วิธีทำ</h4>
-          <Steps item={item} images />
+          <ReadEdit label="วิธีเล่น" value={catalogHowToText(item)} empty="ยังไม่มีบันทึก" multiline
+            save={async (cues) => {
+              const machine = await ensureCatalogMachine(item, gym);
+              await save("machine", { ...machine.data, cues, howToOverride: true }, machine.id);
+              await refresh();
+              openMachine(machine.id);
+            }} />
         </div>
         {mine.length > 0 && (
           <div>

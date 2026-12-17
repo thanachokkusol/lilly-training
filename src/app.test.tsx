@@ -316,7 +316,7 @@ it("explains a stretch before starting, lets the person set it, press each repet
     expect(session.data.exercises[0].sets.map((set: any) => [set.reps, set.holdSeconds])).toEqual([[2, 15]]);
   });
 });
-it("shows the library how-to separately without rewriting the machine's own notes", async () => {
+it("combines library instructions with machine notes and lets users edit before training", async () => {
   const machine = { name: "Chest Press", thai: "เครื่องดันอก", gym: "WE Fitness", group: "อก", setup: "เบาะระดับ 6", cues: "ดันช้า ๆ", loadMode: "per-side", photoId: "photo-own" };
   await save("photo", { label: "own", mime: "image/jpeg", machineId: "we-chest" }, "photo-own");
   await save("machine", machine, "we-chest");
@@ -326,8 +326,8 @@ it("shows the library how-to separately without rewriting the machine's own note
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: /Chest Press/ }));
   const dialog = await topDialog();
-  expect(dialog.getByText("ดันช้า ๆ")).toBeTruthy();
-  expect(await dialog.findByText("วิธีทำละเอียดจากคลังสากล")).toBeTruthy();
+  await waitFor(() => expect(dialog.getByText(/ดันช้า ๆ\s+1\./)).toBeTruthy());
+  expect(dialog.queryByText("วิธีทำละเอียดจากคลังสากล")).toBeNull();
   expect(dialog.getByText("เบาะระดับ 6")).toBeTruthy();
   expect(dialog.getAllByText(/25 กก\. \(ข้างละ 12\.5\) × 12 ครั้ง/).length).toBeGreaterThan(0);
   // Saving the form unchanged keeps the record as it was.
@@ -342,6 +342,10 @@ it("shows the library how-to separately without rewriting the machine's own note
   expect(rest).toEqual({ ...unchanged, label: "", exerciseId: "chest press" });
   expect(cues).toBe(machine.cues);
   expect(howToMerged).toBeUndefined();
+  fireEvent.click(dialog.getByRole("button", { name: "แก้วิธีเล่น" }));
+  fireEvent.change(dialog.getByLabelText("วิธีเล่น"), { target: { value: "ดันตามแนวมือจับ" } });
+  fireEvent.click(dialog.getByRole("button", { name: "บันทึก" }));
+  await waitFor(() => expect(dialog.getByText("ดันตามแนวมือจับ")).toBeTruthy());
 }, 20000);
 it("adds a library exercise once without a gym and records it by time", async () => {
   location.hash = "#machines";
@@ -357,7 +361,8 @@ it("adds a library exercise once without a gym and records it by time", async ()
     return topDialog();
   };
   let dialog = await open();
-  expect(dialog.getAllByRole("listitem").length).toBeGreaterThanOrEqual(6);
+  expect(dialog.getByText(/1\..*2\..*3\..*4\./)).toBeTruthy();
+  expect(dialog.getByRole("button", { name: "แก้วิธีเล่น" })).toBeTruthy();
   fireEvent.click(dialog.getByRole("button", { name: "เพิ่มท่านี้" }));
   await screen.findByRole("button", { name: /เริ่มฝึกท่านี้/ });
   fireEvent.click((await topDialog()).getByRole("button", { name: "ปิด" }));

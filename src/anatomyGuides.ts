@@ -25,6 +25,11 @@ export const benchClimberGuide: AnatomyGuide = {
   description: "วางศอกบนม้านั่งแล้วดึงเข่าเข้าหาลำตัวสลับข้าง · Elbow Plank Mountain Climber",
 };
 
+export const medicineBallCrunchGuide: AnatomyGuide = {
+  file: "medicine-ball-crunch.jpg",
+  description: "ครันช์หยิบลูกบอล โดยให้ขาลอยประคองบอล เน้นกล้ามหน้าท้อง",
+};
+
 export const tricepsVBarGuide: AnatomyGuide = {
   file: "triceps-pushdown-v-bar.jpg",
   description: "กดเคเบิลด้ามตัววีแบบแข็งจากงอศอกจนเหยียดแขน เน้นกล้ามหลังแขน",
