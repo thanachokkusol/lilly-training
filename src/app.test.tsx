@@ -346,6 +346,10 @@ it("combines library instructions with machine notes and lets users edit before 
   fireEvent.change(dialog.getByLabelText("วิธีเล่น"), { target: { value: "ดันตามแนวมือจับ" } });
   fireEvent.click(dialog.getByRole("button", { name: "บันทึก" }));
   await waitFor(() => expect(dialog.getByText("ดันตามแนวมือจับ")).toBeTruthy());
+  fireEvent.click(dialog.getByRole("button", { name: "แก้การตั้งเครื่อง" }));
+  fireEvent.change(dialog.getByLabelText("การตั้งเครื่อง"), { target: { value: "เบาะระดับ 7" } });
+  fireEvent.click(dialog.getByRole("button", { name: "บันทึก" }));
+  await waitFor(() => expect(dialog.getByText("เบาะระดับ 7")).toBeTruthy());
 }, 20000);
 it("adds a library exercise once without a gym and records it by time", async () => {
   location.hash = "#machines";

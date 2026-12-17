@@ -3678,6 +3678,10 @@ button.set-previous:disabled {
   justify-content: space-between;
   gap: 8px;
 }
+.read-edit-head h4 {
+  margin: 0;
+  font-weight: 700;
+}
 .read-edit p {
   margin: 0;
 }

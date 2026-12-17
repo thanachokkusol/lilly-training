@@ -2240,10 +2240,15 @@ function MachineDetail({ id, close, selectMachine }: {
           </div>
         )}
         <MachineInsights id={id} machine={m} entries={entries} />
-        <div>
-          <h4>{isStretch(id) ? "กี่วินาที กี่ครั้ง" : "การตั้งเครื่อง"}</h4>
-          <p className="preserve">{isStretch(id) ? planText(id) : sharedNote(entries, e, "setup") || "ยังไม่มีบันทึก"}</p>
-        </div>
+        {isStretch(id) ? (
+          <div>
+            <h4>กี่วินาที กี่ครั้ง</h4>
+            <p className="preserve">{planText(id)}</p>
+          </div>
+        ) : (
+          <ReadEdit label="การตั้งเครื่อง" value={sharedNote(entries, e, "setup")} empty="ยังไม่มีบันทึก" multiline
+            save={(setup) => saveSharedNote(entries, e, "setup", setup)} />
+        )}
         <div>
           <ReadEdit label="วิธีเล่น" value={exerciseHowTo(entries, e, howToCatalog)} empty="ยังไม่มีบันทึก" multiline
             save={(cues) => saveSharedNote(entries, e, "cues", cues)} />
@@ -5616,7 +5621,7 @@ export function ReadEdit({ label, value, empty, placeholder, multiline, save }: 
   return (
     <div className="read-edit">
       <div className="read-edit-head">
-        <h4 className="eyebrow">{label}</h4>
+        <h4>{label}</h4>
         {save && !readOnly && draft === null && (
           <button type="button" className="text-button" aria-label={`แก้${label}`} onClick={() => setDraft(value)}>
             <Pencil size={14} /> แก้
