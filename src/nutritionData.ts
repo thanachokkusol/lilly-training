@@ -58,6 +58,13 @@ export function foodLineTotal(item: FoodItem): FoodItem {
   };
 }
 
+/** A stored line back to per-unit values, the way the meal form shows them. */
+export function foodPerUnit(item: FoodItem): FoodItem {
+  const each = { ...item };
+  for (const key of nutrientKeys) each[key] = Math.round((item[key] / item.amount) * 1e5) / 1e5;
+  return each;
+}
+
 export function parseNutritionItems(value: unknown): FoodItem[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 20)
     return null;

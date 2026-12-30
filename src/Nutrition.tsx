@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -21,6 +21,7 @@ import {
   dayOfMeal,
   emptyItem,
   foodLineTotal,
+  foodPerUnit,
   formatNutritionReport,
   localMealTime,
   mealTypes,
@@ -43,7 +44,7 @@ import { dailyGoal, goalSettings, type GoalSettings } from "./nutritionGoals";
 import { mealTypeAt } from "./nutritionSuggest";
 import type { Entry } from "./types";
 import { copyText } from "./clipboard";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { addDays, dateLabel, weekOf } from "./core";
 import "./nutrition.css";
 
@@ -52,7 +53,10 @@ type JournalProps = { userId: string; clientId?: string };
 type PageProps = JournalProps & {
   entries?: Entry[];
   saveGoal?: (settings: GoalSettings) => Promise<void>;
+  /** The app's message bar, with an undo button when `undo` is given. */
+  notify?: (text: string, undo?: () => Promise<unknown>) => void;
 };
+type Editor = { key: number; type: Meal["meal_type"]; record?: MealRecord; added?: { items: FoodItem[]; at: number } };
 const today = () => localMealTime().slice(0, 10);
 
 function SelectedPhoto({ blob }: { blob: Blob }) {
@@ -188,21 +192,47 @@ function FoodPicker({ onPick }: { onPick: (item: FoodItem) => void }) {
 function MealEditor({
   userId,
   day,
-  initialType,
-  initialItems,
+  type,
+  record,
+  added,
+  onType,
+  onDirty,
+  onCancel,
   onSave,
 }: {
   userId: string;
   day: string;
-  initialType: Meal["meal_type"];
-  initialItems?: FoodItem[];
+  type: Meal["meal_type"];
+  /** The saved meal being changed; a new meal when left out. */
+  record?: MealRecord;
+  /** Foods picked from the ideas; picking again adds to what is already here. */
+  added?: { items: FoodItem[]; at: number };
+  onType: (type: Meal["meal_type"]) => void;
+  onDirty: () => void;
+  onCancel: () => void;
   onSave: (day: string) => void;
 }) {
-  const [items, setItems] = useState<FoodItem[]>(() => initialItems?.length ? initialItems : [emptyItem()]);
-  const [time, setTime] = useState(day + "T" + localMealTime().slice(11));
-  const [type, setType] = useState(initialType);
+  const saved = record?.meal;
+  const [items, setItems] = useState<FoodItem[]>(() =>
+    saved ? saved.items.map(foodPerUnit) : added?.items.length ? added.items : [emptyItem()]);
+  const [time, setTime] = useState(() => saved
+    ? localMealTime(new Date(saved.eaten_at)) : day + "T" + localMealTime().slice(11));
+  const kept = saved?.photos ?? [];
   const [photos, setPhotos] = useState<Blob[]>([]);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(saved?.note ?? "");
+  // Looking at another day moves a meal still being typed there instead of throwing it away.
+  const shownDay = useRef(day);
+  useEffect(() => {
+    if (shownDay.current === day) return;
+    shownDay.current = day;
+    if (!saved) setTime((value) => day + "T" + value.slice(11));
+  }, [day, saved]);
+  const lastAdded = useRef(added?.at);
+  useEffect(() => {
+    if (!added || lastAdded.current === added.at) return;
+    lastAdded.current = added.at;
+    setItems((current) => [...current.filter((item) => item.name.trim()), ...added.items].slice(0, 20));
+  }, [added]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const onPhoto = async (files: FileList | null) => {
@@ -210,9 +240,10 @@ function MealEditor({
     setBusy(true);
     setStatus("");
     try {
-      const chosen = [...files].slice(0, 4 - photos.length);
+      const chosen = [...files].slice(0, 4 - kept.length - photos.length);
       const encoded = await Promise.all(chosen.map(prepareMealPhoto));
       setPhotos([...photos, ...encoded]);
+      onDirty();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "เปิดรูปไม่สำเร็จ");
     } finally {
@@ -233,9 +264,14 @@ function MealEditor({
   return (
     <form
       className="nutrition-editor"
+      onChange={onDirty}
       onSubmit={async (event) => {
         event.preventDefault();
-        const values = parseNutritionItems(items.map(foodLineTotal));
+        const values = parseNutritionItems(items.map((item) => {
+          const line = foodLineTotal(item);
+          for (const key of nutrientKeys) line[key] = Math.round(line[key] * 100) / 100;
+          return line;
+        }));
         const eaten = new Date(time + "+07:00");
         if (!values || !Number.isFinite(eaten.getTime())) {
           setStatus("ตรวจวันที่ เวลา ชื่ออาหาร หน่วย และค่าประมาณก่อนยืนยัน");
@@ -243,20 +279,21 @@ function MealEditor({
         }
         setBusy(true);
         try {
-          const id = crypto.randomUUID();
+          const id = saved?.id ?? crypto.randomUUID();
           await putNutritionMeal(
             {
               id,
               user_id: userId,
               eaten_at: eaten.toISOString(),
               meal_type: type,
-              photos: photos.map((_, index) => `${userId}/${id}/${index}.jpg`),
+              photos: [...kept, ...photos.map((_, index) => `${userId}/${id}/${kept.length + index}.jpg`)],
               items: values,
-              source: "manual",
+              source: saved?.source ?? "manual",
               confirmed: true,
               note: note.trim(),
             },
-            photos,
+            // Without a new photo the stored ones stay untouched.
+            photos.length || !saved ? [...kept.map((_, index) => record?.blobs?.[index]), ...photos] : undefined,
           );
           onSave(time.slice(0, 10));
         } catch {
@@ -266,7 +303,7 @@ function MealEditor({
       }}
     >
       <fieldset disabled={busy}>
-        <legend>บันทึกมื้ออาหาร</legend>
+        <legend>{saved ? "แก้ไขมื้ออาหาร" : "บันทึกมื้ออาหาร"}</legend>
         <div className="nutrition-row">
           <label>
             วันที่และเวลา (เวลาไทย)
@@ -282,7 +319,7 @@ function MealEditor({
             <select
               value={type}
               onChange={(event) =>
-                setType(event.target.value as Meal["meal_type"])
+                onType(event.target.value as Meal["meal_type"])
               }
             >
               {Object.entries(mealTypes).map(([key, value]) => (
@@ -297,11 +334,12 @@ function MealEditor({
           <fieldset key={index}>
             <legend>รายการที่ {index + 1}</legend>
             <FoodPicker
-              onPick={(food) =>
+              onPick={(food) => {
+                onDirty();
                 setItems((current) =>
                   current.map((item, position) => (position === index ? food : item)),
-                )
-              }
+                );
+              }}
             />
             <div className="nutrition-row">
               <label>
@@ -377,7 +415,7 @@ function MealEditor({
             )}
           </fieldset>
         ))}
-        <details className="nutrition-attachments"><summary>แนบรูปอาหาร</summary>
+        <details className="nutrition-attachments"><summary>แนบรูปอาหาร{kept.length > 0 && ` · มีแล้ว ${kept.length} รูป`}</summary>
         <div className="nutrition-row">
           <label>
             ถ่ายรูป
@@ -385,7 +423,7 @@ function MealEditor({
               type="file"
               accept="image/*"
               capture="environment"
-              disabled={photos.length >= 4}
+              disabled={kept.length + photos.length >= 4}
               onChange={(event) => {
                 void onPhoto(event.target.files);
                 event.target.value = "";
@@ -398,7 +436,7 @@ function MealEditor({
               type="file"
               multiple
               accept="image/*"
-              disabled={photos.length >= 4}
+              disabled={kept.length + photos.length >= 4}
               onChange={(event) => {
                 void onPhoto(event.target.files);
                 event.target.value = "";
@@ -439,7 +477,10 @@ function MealEditor({
             />
           </label>
         </div>
-        <button type="submit" className="primary nutrition-submit">ยืนยันและบันทึกมื้อ</button>
+        <div className="nutrition-actions">
+          <button type="button" className="secondary" onClick={onCancel}>ยกเลิก</button>
+          <button type="submit" className="primary">{saved ? "บันทึกการแก้ไข" : "ยืนยันและบันทึกมื้อ"}</button>
+        </div>
       </fieldset>
       <p role="status">{busy ? "กำลังดำเนินการ…" : status}</p>
     </form>
@@ -462,6 +503,7 @@ function NutritionSettings({
   const [targets, setTargets] = useState<NutritionTarget[]>([]);
   const [draft, setDraft] = useState("");
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [available, setAvailable] = useState(false);
   const [status, setStatus] = useState("");
   const [revision, refresh] = useState(0);
@@ -531,8 +573,10 @@ function NutritionSettings({
       if (!client || (await save(client)).error) throw Error();
       setStatus("บันทึกแล้ว");
       refresh((value) => value + 1);
+      return true;
     } catch {
       setStatus("บันทึกออนไลน์ไม่สำเร็จ");
+      return false;
     }
   }
   const active =
@@ -658,13 +702,18 @@ function NutritionSettings({
               <input
                 type="checkbox"
                 checked={shared}
-                onChange={(event) => {
+                disabled={sharing}
+                onChange={async (event) => {
                   const enabled = event.target.checked;
-                  void write((client) =>
+                  setShared(enabled);
+                  setSharing(true);
+                  const done = await write((client) =>
                     client
                       .from("nutrition_sharing")
                       .upsert({ user_id: userId, enabled }),
                   );
+                  if (!done) setShared(!enabled);
+                  setSharing(false);
                 }}
               />{" "}
               แชร์ข้อมูลและรูปอาหารกับโค้ชที่เชื่อมบัญชีอยู่
@@ -697,19 +746,75 @@ function nutritionFoodIdeas(
       : "ยอดที่บันทึกถึงเป้าที่ตั้งแล้ว";
 }
 
-export function NutritionPage({ userId, clientId, entries = [], saveGoal }: PageProps) {
+export function NutritionPage({ userId, clientId, entries = [], saveGoal, notify }: PageProps) {
   const [day, setDay] = useState(today);
-  const [editing, setEditing] = useState<Meal["meal_type"] | null>(null);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const dirty = useRef(false);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
   const [target, setTarget] = useState<NutritionTarget>();
-  const [prefill, setPrefill] = useState<{ items: FoodItem[]; at: number }>();
   const data = useNutritionMeals(userId, clientId, day, day, revision);
   const records = data?.records.filter((record) => record.meal.confirmed) ?? [];
   const meals = records.map((record) => record.meal);
   const totals = nutritionTotals(meals);
   const settings = goalSettings(entries);
   const goal = settings.auto ? dailyGoal(entries, day, settings) : null;
+  const say = notify ?? setMessage;
+  // Left open overnight, the page moves on to the new day unless a meal is being typed.
+  const knownToday = useRef(today());
+  useEffect(() => {
+    const wake = () => {
+      const now = today(), before = knownToday.current;
+      if (document.hidden || now === before || dirty.current) return;
+      knownToday.current = now;
+      setDay((shown) => shown === before ? now : shown);
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
+    window.addEventListener("focus", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("pageshow", wake);
+      window.removeEventListener("focus", wake);
+    };
+  }, []);
+  const showEditor = () => requestAnimationFrame(() => document.querySelector(".nutrition-editor")
+    ?.scrollIntoView?.({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
+  const closeEditor = () => {
+    dirty.current = false;
+    setEditor(null);
+  };
+  const openEditor = (next: Omit<Editor, "key">) => {
+    if (editor && dirty.current) {
+      say("ยังมีมื้อที่กรอกค้างอยู่ บันทึกหรือกดยกเลิกก่อน");
+      showEditor();
+      return;
+    }
+    dirty.current = false;
+    setMessage("");
+    setEditor({ ...next, key: Date.now() });
+    showEditor();
+  };
+  const chooseType = (type: Meal["meal_type"]) => {
+    if (!editor) openEditor({ type });
+    else if (editor.type !== type) setEditor({ ...editor, type });
+    else if (dirty.current) showEditor();
+    else closeEditor();
+  };
+  // The database keeps every meal; an unconfirmed one no longer counts or shows, so it can come back.
+  const setConfirmed = async (record: MealRecord, confirmed: boolean) => {
+    await putNutritionMeal({ ...record.meal, confirmed });
+    setRevision((value) => value + 1);
+  };
+  const removeMeal = async (record: MealRecord) => {
+    if (editor?.record?.meal.id === record.meal.id) closeEditor();
+    try {
+      await setConfirmed(record, false);
+      say(`เอา${mealTypes[record.meal.meal_type]}ออกแล้ว`, () => setConfirmed(record, true));
+    } catch {
+      say("เอามื้อออกไม่สำเร็จ ลองอีกครั้ง");
+    }
+  };
   async function copyReport(withPhotos: boolean) {
     const text = formatNutritionReport(day, meals);
     try {
@@ -755,7 +860,7 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
                 setDay(event.target.value);
                 setTarget(undefined);
                 setMessage("");
-                setEditing(null);
+                if (!dirty.current) setEditor(null);
               }
             }}
           />
@@ -765,27 +870,31 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
         <div className="nutrition-meals" aria-label="เลือกมื้อที่จะบันทึก">
           {(Object.keys(mealTypes) as Meal["meal_type"][]).map((type) => {
             const count = meals.filter((meal) => meal.meal_type === type).length;
-            return <button type="button" key={type} aria-pressed={editing === type}
-              onClick={() => { setPrefill(undefined); setEditing(editing === type ? null : type); }}>
+            return <button type="button" key={type} aria-pressed={editor?.type === type}
+              onClick={() => chooseType(type)}>
               <strong>{mealTypes[type]}</strong>
               <span>{count ? `${count} บันทึก · เพิ่ม` : "+ บันทึก"}</span>
             </button>;
           })}
         </div>
       )}
-      {editing && (
+      {editor && (
         <MealEditor
-          key={`${day}:${editing}:${prefill?.at ?? ""}`}
+          key={editor.key}
           userId={userId}
           day={day}
-          initialType={editing}
-          initialItems={prefill?.items}
+          type={editor.type}
+          record={editor.record}
+          added={editor.added}
+          onType={(type) => setEditor((current) => current && { ...current, type })}
+          onDirty={() => { dirty.current = true; }}
+          onCancel={closeEditor}
           onSave={(newDay) => {
+            const edited = !!editor.record;
             setDay(newDay);
-            setEditing(null);
-            setPrefill(undefined);
+            closeEditor();
             setRevision((value) => value + 1);
-            setMessage("บันทึกมื้อบนเครื่องแล้ว");
+            say(edited ? "แก้ไขมื้อแล้ว" : `บันทึก${mealTypes[editor.type]}แล้ว`);
           }}
         />
       )}
@@ -802,11 +911,12 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
           onSettings={saveGoal ? (next) => void saveGoal(next) : undefined}
           onUseAuto={saveGoal && !settings.auto ? () => void saveGoal({ ...settings, auto: true }) : undefined}
           onPick={!clientId && day === today() ? (items) => {
-            setPrefill({ items, at: Date.now() });
-            setEditing(mealTypeAt());
-            setMessage("");
-            requestAnimationFrame(() => document.querySelector(".nutrition-editor")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            const added = { items, at: Date.now() };
+            if (editor && !editor.record) {
+              setEditor({ ...editor, added });
+              showEditor();
+            } else openEditor({ type: mealTypeAt(), added });
+            dirty.current = true;
           } : undefined}
         />
       )}
@@ -817,10 +927,20 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
               const { meal } = record;
               return (
                 <li key={meal.id}>
-                  <strong>
-                    {mealTypes[meal.meal_type]} ·{" "}
-                    {localMealTime(new Date(meal.eaten_at)).slice(11)}
-                  </strong>
+                  <div className="nutrition-meal-head">
+                    <strong>
+                      {mealTypes[meal.meal_type]} ·{" "}
+                      {localMealTime(new Date(meal.eaten_at)).slice(11)}
+                    </strong>
+                    {!clientId && (
+                      <span>
+                        <button type="button" className="icon" aria-label={`แก้ไข${mealTypes[meal.meal_type]}`}
+                          onClick={() => openEditor({ type: meal.meal_type, record })}><Pencil size={16} /></button>
+                        <button type="button" className="icon" aria-label={`ลบ${mealTypes[meal.meal_type]}`}
+                          onClick={() => void removeMeal(record)}><Trash2 size={16} /></button>
+                      </span>
+                    )}
+                  </div>
                   <ul>
                     {meal.items.map((item, index) => (
                       <li key={index}>
@@ -845,11 +965,11 @@ export function NutritionPage({ userId, clientId, entries = [], saveGoal }: Page
             })}
           </ol>
           <div className="nutrition-row">
-            <button type="button" onClick={() => void copyReport(false)}>
+            <button type="button" className="secondary" onClick={() => void copyReport(false)}>
               คัดลอกรายงานโภชนาการ
             </button>
             {meals.some((meal) => meal.photos.length > 0) && (
-              <button type="button" onClick={() => void copyReport(true)}>
+              <button type="button" className="secondary" onClick={() => void copyReport(true)}>
                 คัดลอกรายงานพร้อมรูป
               </button>
             )}

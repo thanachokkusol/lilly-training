@@ -6,9 +6,14 @@ import { foodLineTotal, nutrientKeys, roundEstimate, type FoodItem, type Meal, t
 
 export type Suggestion = { title: string; items: FoodItem[]; totals: Nutrients };
 
-export function remainingOf(goal: Partial<Nutrients>, eaten: Nutrients): Nutrients {
-  const left = {} as Nutrients;
-  for (const key of nutrientKeys) left[key] = roundEstimate((goal[key] ?? 0) - eaten[key]);
+/** What is left of each goal; a nutrient without a goal has no remainder. */
+export type Remaining = Record<keyof Nutrients, number | null>;
+export function remainingOf(goal: Partial<Remaining>, eaten: Nutrients): Remaining {
+  const left = {} as Remaining;
+  for (const key of nutrientKeys) {
+    const target = goal[key];
+    left[key] = target == null ? null : roundEstimate(target - eaten[key]);
+  }
   return left;
 }
 
@@ -65,7 +70,11 @@ function carbPortion(name: string, unit: string, kcal: number) {
   return count >= 1 ? portion(food, count, serving) : null;
 }
 
-export function suggestMeals(left: Nutrients, limit = 3): Suggestion[] {
+export function suggestMeals(remaining: Remaining, limit = 3): Suggestion[] {
+  const left = {
+    kcal: remaining.kcal ?? 0, protein_g: remaining.protein_g ?? 0,
+    carb_g: remaining.carb_g ?? 0, fat_g: remaining.fat_g ?? Infinity,
+  };
   if (left.kcal < 80) return [];
   const suggestions: Suggestion[] = [];
   const add = (title: string, items: FoodItem[]) => suggestions.push({ title, items, totals: sum(items) });

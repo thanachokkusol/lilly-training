@@ -1,6 +1,6 @@
 import { Medal } from "lucide-react";
 import BodyMap, { MuscleBars } from "./BodyMap";
-import { dateLabel, formatSet, timeInput, workoutSeconds } from "./core";
+import { dateLabel, formatSets, timeInput, workoutSeconds } from "./core";
 import { muscleBenefits, muscleCountingLegend, muscleLevelLabels, muscleLevels, muscleParticipation,
   muscleText, participationEntries, participationWeights } from "./muscles";
 import { isStretch } from "./stretchTraining";
@@ -74,7 +74,7 @@ export default function WorkoutSummary({ entry, entries }: { entry: Entry; entri
               return (
                 <li key={x.machineId}>
                   <strong>{machines.get(x.machineId)?.name ?? x.originalName ?? "ท่าที่บันทึกไว้"}</strong>
-                  <span>{x.sets.filter((set) => set.done).map((set) => formatSet(set, x.loadMode)).join(" / ")}</span>
+                  <span>{formatSets(x.sets.filter((set) => set.done), x.loadMode)}</span>
                   {compared && <small className={(compared.volume ?? compared.reps) < 0 ? "lower" : ""}>{parts!.join(" · ")} จาก {dateLabel(compared.date)}</small>}
                   {!compared && !isStretch(x.machineId) && !x.reportedOnly && <small>บันทึกครั้งแรกของเครื่องนี้</small>}
                   {kinds && <small className="record"><Medal size={14} aria-hidden="true" /> {kinds.map((kind) => recordLabels[kind]).join(" · ")}</small>}

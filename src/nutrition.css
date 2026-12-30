@@ -79,9 +79,22 @@
 
 .nutrition-timeline {
   display: grid;
-  gap: 0.75rem;
-  padding-inline-start: 1.4rem;
+  gap: 0.6rem;
+  padding: 0;
   margin: 0;
+  list-style: none;
+}
+
+.nutrition-timeline > li {
+  padding: 0.35rem 0.5rem 0.75rem 0.9rem;
+  border: 1px solid #d3dfca;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.nutrition-timeline ul {
+  margin: 0;
+  padding-inline-start: 1.1rem;
 }
 
 .nutrition-photos {
@@ -106,9 +119,54 @@
 .nutrition-sharing input[type="checkbox"] {
   width: auto;
 }
-.nutrition-submit {
-  width: 100%;
+.nutrition-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
   margin-top: 0.85rem;
+}
+
+.nutrition-meal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nutrition-meal-head > span {
+  display: flex;
+  flex: none;
+}
+
+.nutrition-meal-head .icon {
+  width: 44px;
+  height: 44px;
+  color: #6f7a69;
+}
+
+/* The page's own date sits beside the title, label included, without wrapping apart. */
+.nutrition-page > .nutrition-card > .nutrition-row:first-child {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nutrition-page > .nutrition-card > .nutrition-row:first-child label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.nutrition-editor {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+@starting-style {
+  .nutrition-editor {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 
 .nutrition-card .nutrition-line-total {
@@ -217,8 +275,9 @@
 }
 
 .calorie-ring {
-  width: 150px;
-  height: 150px;
+  width: clamp(124px, 36vw, 150px);
+  height: auto;
+  aspect-ratio: 1;
   flex: none;
 }
 
@@ -245,7 +304,7 @@
 
 .macro-bars {
   display: grid;
-  flex: 1 1 10rem;
+  flex: 1 1 8.5rem;
   gap: 0.7rem;
   font-size: 0.9rem;
 }
@@ -266,6 +325,12 @@
 .macro-track > div {
   height: 100%;
   border-radius: 4px;
+  transition: transform 400ms var(--ease-out);
+}
+
+/* Logging a meal moves the ring and bars to the new total, so the change is easy to follow. */
+.calorie-ring circle {
+  transition: stroke-dasharray 400ms var(--ease-out);
 }
 
 .energy-split {
@@ -422,8 +487,9 @@
   border-radius: 50%;
 }
 
-.left-to-eat-macros .over {
-  color: #c2471d;
+.left-to-eat-macros .over,
+.left-to-eat-head .over {
+  color: #b8401a;
 }
 
 .meal-ideas {

@@ -88,6 +88,7 @@ import {
   cardioPace,
   loadLabel,
   formatSet,
+  formatSets,
   latestExercise,
   cardioTotals,
   coachMessage,
@@ -159,6 +160,7 @@ import StrengthTile from "./StrengthTile";
 import SetTable, { type LoadInput } from "./SetTable";
 import { cueKeys, playCue, restCue, restStage, type RestCue } from "./restSound";
 import { copyText } from "./clipboard";
+import { tapFeedback } from "./feedback";
 import WorkoutSummary, { ExerciseMuscleMap, MachineInsights, WorkoutMuscles, WorkoutNumbers } from "./WorkoutSummary";
 import { CatalogDetail, CatalogSearch, ImageCredit, anatomyGuideFor, anatomyImageUrl, catalogPreviewUrl, useCatalog } from "./ExerciseLibrary";
 import { benchClimberGuide, bosuBurpeeGuide, bosuClimberGuide, kettlebellRdlGuide, medicineBallCrunchGuide, tricepsVBarGuide, weightedTubePressGuide } from "./anatomyGuides";
@@ -171,8 +173,8 @@ import { kg, recordLabels, sessionSets, sessionVolume, setRecords, setsBefore, p
 type Context = {
   entries: Entry[];
   refresh: () => Promise<void>;
-  run: (fn: () => Promise<unknown>, msg?: string) => Promise<void>;
-  notify: (m: string) => void;
+  run: (fn: () => Promise<unknown>, msg?: string, undo?: () => Promise<unknown>) => Promise<void>;
+  notify: (m: string, undo?: () => Promise<unknown>) => void;
   copy: (text: string, done: string) => Promise<void>;
   readOnly: boolean;
   memberName?: string;
@@ -327,6 +329,8 @@ export function Photo({
     </div>
   );
 }
+// Dialogs can close together (a form and the card under it), so the page unlocks only after the last one.
+let openDialogs = 0;
 export function Modal({
   title,
   children,
@@ -337,13 +341,17 @@ export function Modal({
   close: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const pressedOutside = useRef(false);
+  // One dialog can change what closing means while it stays open, e.g. a workout turning into its summary.
+  const latestClose = useRef(close);
+  latestClose.current = close;
   useEffect(() => {
     const old = document.activeElement as HTMLElement;
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       const dialogs = document.querySelectorAll('[role="dialog"]');
       if (dialogs[dialogs.length - 1] !== ref.current) return;
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") latestClose.current();
       if (e.key === "Tab") {
         const els = ref.current?.querySelectorAll<HTMLElement>(
           'button,input,select,textarea,a,[tabindex="0"]',
@@ -361,16 +369,18 @@ export function Modal({
       }
     };
     document.addEventListener("keydown", onKey);
-    const overflow = document.body.style.overflow;
+    openDialogs++;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
+      if (!--openDialogs) document.body.style.overflow = "";
       old?.focus();
     };
   }, []);
   return (
-    <div className="backdrop" onClick={close}>
+    // Selecting text and letting go outside the dialog must not close it.
+    <div className="backdrop" onMouseDown={(e) => { pressedOutside.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (pressedOutside.current && e.target === e.currentTarget) close(); }}>
       <div
         className="modal"
         role="dialog"
@@ -378,7 +388,6 @@ export function Modal({
         aria-label={title}
         tabIndex={-1}
         ref={ref}
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-head">
           <h2>{title}</h2>
@@ -526,7 +535,7 @@ function useNavigate() {
 export default function App() {
   const [entries, setEntries] = useState<Entry[]>([]),
     [loaded, setLoaded] = useState(false),
-    [toast, setToast] = useState(""),
+    [toast, setToast] = useState<{ text: string; at: number; undo?: () => Promise<unknown> } | null>(null),
     [page, nav] = useNavigate(),
     [online, setOnline] = useState(navigator.onLine),
     [busy, setBusy] = useState(false),
@@ -551,16 +560,17 @@ export default function App() {
     setEntries(await allEntries());
     setLoaded(true);
   };
-  const notify = (s: string) => {
-    setToast(s);
+  const notify = (text: string, undo?: () => Promise<unknown>) => {
+    setToast({ text, at: Date.now(), undo });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 3000);
+    // Long messages and ones with an undo button stay long enough to read and reach.
+    toastTimer.current = setTimeout(() => setToast(null), undo ? 7000 : Math.min(7000, Math.max(3000, text.length * 65)));
   };
-  const run = async (fn: () => Promise<unknown>, msg?: string) => {
+  const run = async (fn: () => Promise<unknown>, msg?: string, undo?: () => Promise<unknown>) => {
     try {
       await fn();
       await refresh();
-      if (msg) notify(msg);
+      if (msg) notify(msg, undo);
     } catch (e) {
       notify(e instanceof Error ? e.message : String(e));
     }
@@ -813,6 +823,7 @@ export default function App() {
               <button
                 key={key}
                 className={page.split("#")[0] === key ? "active" : ""}
+                aria-current={page.split("#")[0] === key ? "page" : undefined}
                 onClick={() => nav(key)}
               >
                 <Icon size={20} />
@@ -855,7 +866,7 @@ export default function App() {
               </select>
             )}
             <button
-              className="sync-status"
+              className={`sync-status${busy ? " syncing" : ""}`}
               onClick={() => (config() ? synchronize() : nav("settings"))}
             >
               {online ? <Cloud size={16} /> : <CloudOff size={16} />}
@@ -898,7 +909,7 @@ export default function App() {
               nutritionUser ? <NutritionPage key={`${nutritionUser}:${viewing?.id ?? ""}`} userId={nutritionUser} clientId={viewing?.id}
                 entries={viewing ? [...entries.filter(isSharedEntry), ...clientRecords] : entries}
                 saveGoal={viewing ? undefined : (settings) => run(() => save("settings", settings, nutritionGoalId),
-                  settings.auto ? "บันทึกการตั้งเป้าแล้ว" : "เปลี่ยนเป็นเป้าที่ตั้งเองแล้ว")} />
+                  settings.auto ? "บันทึกการตั้งเป้าแล้ว" : "เปลี่ยนเป็นเป้าที่ตั้งเองแล้ว")} notify={notify} />
                 : <Empty text="บัญชีนี้ไม่มีสิทธิ์เปิดหน้า Nutrition" />
             ) : page === "history" ? (
               <HistoryPage />
@@ -923,6 +934,7 @@ export default function App() {
                 aria-label={label}
                 onClick={() => nav(key)}
                 className={page.split("#")[0] === key ? "active" : ""}
+                aria-current={page.split("#")[0] === key ? "page" : undefined}
               >
                 <Icon size={20} />
                 <span className="long">{label}</span>
@@ -932,9 +944,14 @@ export default function App() {
         </nav>
       </div>}
         {toast && (
-          <div role="status" className="toast">
-            {toast}
-            <button onClick={() => setToast("")} aria-label="ปิดข้อความ">
+          <div role="status" className="toast" key={toast.at}>
+            <span>{toast.text}</span>
+            {toast.undo && <button className="toast-undo" onClick={() => {
+              const undo = toast.undo!;
+              setToast(null);
+              void run(undo, "กู้คืนแล้ว");
+            }}>เลิกทำ</button>}
+            <button onClick={() => setToast(null)} aria-label="ปิดข้อความ">
               <X size={16} />
             </button>
           </div>
@@ -1790,7 +1807,8 @@ async function saveSharedNote(entries: Entry[], machine: Entry, field: "setup" |
 }
 function exerciseHowTo(entries: Entry[], machine: Entry, catalog?: CatalogItem[] | null) {
   const own = sharedNote(entries, machine, "cues", catalog);
-  if (machine.data.howToOverride) return own;
+  // The text is shared by every gym's machine, so one edited copy decides for all of them.
+  if (exerciseVariants(entries, machine).some((variant) => variant.data.howToOverride)) return own;
   const item = catalog?.find((candidate) => candidate.id === catalogIdOf(machine.data));
   return mergedHowTo(own, item);
 }
@@ -1908,10 +1926,7 @@ function MachineTile({ e, category = categoryOf(e.data), onClick }: { e: Entry; 
             <>
               <span>ครั้งล่าสุด · {gymName(entries, last.entry.data.gym ?? m.gym)}</span>
               <strong>
-                {last
-                  .exercise!.sets.filter((s) => s.done)
-                  .map((s) => formatSet(s, last.exercise!.loadMode))
-                  .join(" / ")}{" "}
+                {formatSets(last.exercise!.sets.filter((s) => s.done), last.exercise!.loadMode)}
               </strong>
             </>
           ) : (
@@ -2476,6 +2491,7 @@ function MachineForm({
   const [name, setName] = useState(m?.name ?? variantOf?.data.name ?? initialName ?? "");
   const [match, setMatch] = useState<Entry | null>(variantOf ?? null);
   const [distinct, setDistinct] = useState(false);
+  const [saving, once] = useOnce();
   const base = m ?? (variantOf?.data as Machine | undefined);
   const [levels, setLevels] = useState<MuscleParticipation | undefined>();
   const [resetLevels, setResetLevels] = useState(false);
@@ -2505,7 +2521,7 @@ function MachineForm({
             const id = item?.id ?? "";
             return id === (catalogIdOf({ name, group: "" }) ?? "") ? undefined : id;
           };
-          void run(async () => {
+          void once(() => run(async () => {
             const saved = await save(
               "machine",
               {
@@ -2533,7 +2549,7 @@ function MachineForm({
             );
             close();
             onSaved?.(saved.id, saved);
-          }, "บันทึกเครื่องแล้ว");
+          }, "บันทึกเครื่องแล้ว"));
         }}
       >
         <div className="form-grid">
@@ -2563,7 +2579,7 @@ function MachineForm({
           </Field>
         </div>
         {suggestions.length > 0 && (
-          <div className="notice">
+          <div className="notice match-question">
             <p>ใช่ท่านี้ไหม</p>
             <div className="chips">
               {suggestions.map((suggestion) => (
@@ -2632,18 +2648,38 @@ function MachineForm({
                   await trash(entry.id);
                   close();
                   onDeleted?.();
-                }, "ย้ายเครื่องเข้าถังขยะแล้ว กู้คืนได้ที่หน้าตั้งค่า")
+                }, "ย้ายเครื่องเข้าถังขยะแล้ว", () => restoreEntry(entry.id))
               }
             >
               <Trash2 size={16} />
               ลบเครื่อง
             </button>
           )}
-          <button className="primary" disabled={!!suggestions.length && !match && !distinct}>บันทึกเครื่อง</button>
+          {!!suggestions.length && !match && !distinct ? (
+            // The question sits at the top of a long form, out of sight from this button.
+            <button type="button" className="primary" onClick={(e) =>
+              e.currentTarget.form?.querySelector(".match-question")?.scrollIntoView({ block: "center" })}>ตอบก่อนว่าใช่ท่าเดิมไหม</button>
+          ) : <button className="primary" disabled={saving}>{saving ? "กำลังบันทึก…" : "บันทึกเครื่อง"}</button>}
         </div>
       </form>
     </Modal>
   );
+}
+/** Runs one save at a time, so a double tap cannot create the record twice. */
+function useOnce() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  return [busy, async (action: () => Promise<unknown>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await action();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }] as const;
 }
 function StartSession({
   close,
@@ -2669,7 +2705,8 @@ function StartSession({
     [targets, setTargets] = useState(initialTargets ?? {}),
     [query, setQuery] = useState(""),
     [create, setCreate] = useState(false),
-    [date, setDate] = useState(today());
+    [date, setDate] = useState(today()),
+    [starting, once] = useOnce();
   const allMachines = entries.filter(
       (e) => e.kind === "machine" && !e.deleted && !e.data.archived && !isPendingMachine(e),
     );
@@ -2832,23 +2869,23 @@ function StartSession({
         {gym && query.trim() && <button className="secondary" onClick={() => setCreate(true)}>+ สร้างท่าใหม่ «{query.trim()}»</button>}
         <button
           className="primary wide"
-          disabled={!selectedMachines.length || !date || !title}
+          disabled={starting || !selectedMachines.length || !date || !title}
           onClick={() =>
-            run(async () => {
+            void once(() => run(async () => {
               const e = await save(
                 "session",
                 newSession(title, selectedMachines, entries, date, gym, targets),
               );
               await refresh();
               done(e.id);
-            })
+            }))
           }
         >
           เริ่มบันทึก {selectedMachines.length} ท่า <ArrowUpRight size={18} />
         </button>
       </div>
       {create && <MachineForm initialName={query.trim()} fixedGym={gym} close={() => setCreate(false)}
-        onSaved={(id) => setSelection((previous) => [...previous, id])} />}
+        onSaved={(id) => setSelection((previous) => previous.includes(id) ? previous : [...previous, id])} />}
     </Modal>
   );
 }
@@ -3703,7 +3740,7 @@ function CardioForm({ entry, close }: { entry?: Entry; close: () => void }) {
                 run(async () => {
                   await trash(entry.id);
                   close();
-                }, "ย้ายเข้าถังขยะแล้ว กู้คืนได้ในตั้งค่า")
+                }, "ย้ายเข้าถังขยะแล้ว", () => restoreEntry(entry.id))
               }
             >
               <Trash2 size={16} />
@@ -3977,6 +4014,7 @@ export function BodyForm({
   close: () => void;
 }) {
   const { run, readOnly } = useData();
+  const [saving, once] = useOnce();
   const draft = useFormDraft("body", entry);
   const [revision, setRevision] = useState(0);
   const [photoId, setPhotoId] = useState<string | undefined>(draft.initial.photoId ?? entry?.data.photoId);
@@ -4000,7 +4038,7 @@ export function BodyForm({
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          void run(async () => {
+          void once(() => run(async () => {
             const enteredUrl = String(f.get("reportUrl") ?? "").trim();
             const url = reportUrl(enteredUrl);
             if (enteredUrl && !url) throw Error("กรอกลิงก์เอกสารที่ขึ้นต้นด้วย HTTPS");
@@ -4048,7 +4086,7 @@ export function BodyForm({
             await save("body", data, entry?.id);
             draft.clear();
             close();
-          }, "บันทึกผลวัดแล้ว");
+          }, "บันทึกผลวัดแล้ว"));
         }}
       >
         <fieldset className="form-lock" disabled={readOnly}>
@@ -4135,7 +4173,7 @@ export function BodyForm({
             <Photo id={photoId} alt="ผลวัด" />
           </div>
         )}
-        <button className="primary">บันทึกผลวัด</button>
+        <button className="primary" disabled={saving}>{saving ? "กำลังบันทึก…" : "บันทึกผลวัด"}</button>
         </fieldset>
       </form>
     </Modal>
@@ -4153,7 +4191,7 @@ function HistoryPage() {
       const done = exercise.sets.filter((set) => set.done);
       if (!done.length) return [];
       const name = entries.find((e) => e.id === exercise.machineId)?.data.name ?? exercise.originalName;
-      const result = done.map((set) => formatSet(set, exercise.loadMode)).join(" / ");
+      const result = formatSets(done, exercise.loadMode);
       return [name && session.exercises.length > 1 ? `${name}: ${result}` : result];
     });
     const venues = sessionGyms(entries, session).map((id) => gymName(entries, id));
@@ -4253,7 +4291,7 @@ function HistoryPage() {
           <button
             className="icon edit-only"
             aria-label="ย้ายเข้าถังขยะ"
-            onClick={() => run(() => trash(e.id), "ย้ายเข้าถังขยะแล้ว กู้คืนได้ในตั้งค่า")}
+            onClick={() => run(() => trash(e.id), "ย้ายเข้าถังขยะแล้ว", () => restoreEntry(e.id))}
           >
             <Trash2 size={16} />
           </button>
@@ -5175,6 +5213,7 @@ function SessionEditorForm({
         await saveDraft(final);
         finished = true;
         writeView(`focus:${id}`, null);
+        if (s.status === "draft") tapFeedback([20, 60, 30]);
         if (s.status === "draft") setSummary({ ...source, data: final, updatedAt: new Date().toISOString() });
         else close();
       },
@@ -5366,7 +5405,7 @@ function SessionEditorForm({
                 <div>
                   <span
                     style={{
-                      width: `${(doneCount / progressCount) * 100}%`,
+                      transform: `translateX(${(doneCount / progressCount) * 100 - 100}%)`,
                     }}
                   />
                 </div>
@@ -5417,20 +5456,14 @@ function SessionEditorForm({
                         {x.target && <small>เป้า {targetText(x.target)} · เสร็จ {done.length}/{x.target.sets}</small>}
                         {done.length ? (
                           <small className="ok">
-                            {done
-                              .map((a) => formatSet(a, x.loadMode))
-                              .join(" / ")}
+                            {formatSets(done, x.loadMode)}
                           </small>
                         ) : (
                           <small>
                             {isStretch(x.machineId) && `${planText(x.machineId)} · `}ครั้งก่อน{" "}
                             {last
-                              ? `${shortDate(last.entry.data.date)}: ${last
-                                  .exercise!.sets.filter((a) => a.done)
-                                  .map((a) =>
-                                    formatSet(a, last.exercise!.loadMode),
-                                  )
-                                  .join(" / ")}`
+                              ? `${shortDate(last.entry.data.date)}: ${formatSets(
+                                  last.exercise!.sets.filter((a) => a.done), last.exercise!.loadMode)}`
                               : "· ยังไม่มีผล"}
                           </small>
                         )}
@@ -5519,7 +5552,7 @@ function SessionEditorForm({
                         await writeQueue.current.catch(() => {});
                         await trash(id).catch((error) => { finishing.current = false; throw error; });
                         close();
-                      }, "ย้ายการฝึกเข้าถังขยะแล้ว")
+                      }, "ย้ายการฝึกเข้าถังขยะแล้ว", () => restoreEntry(id))
                     }
                   >
                     <Trash2 size={16} />
@@ -5561,7 +5594,8 @@ function SessionEditorForm({
             excluded={s.exercises.map((x) => x.machineId)}
             close={() => setAddMachine(false)}
             choose={(picked) => {
-              setS((v) => ({
+              // A second tap can arrive while the first is still saving.
+              setS((v) => v.exercises.some((x) => x.machineId === picked.id) ? v : ({
                 ...v,
                 exercises: [...v.exercises, exerciseFor(picked, entries, v.date, id)],
               }));

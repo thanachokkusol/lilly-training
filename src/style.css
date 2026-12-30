@@ -11,6 +11,8 @@
   --line: #e6e6dd;
   --white: #fff;
   --radius: 20px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 .password-input { display: flex; gap: 4px; align-items: center; }
 .password-input input { flex: 1; }
@@ -631,13 +633,16 @@ h1 {
   padding: 0;
   text-align: left;
   transition:
-    transform 0.18s,
-    box-shadow 0.18s;
+    transform 160ms var(--ease-out),
+    box-shadow 160ms ease;
   min-width: 0;
 }
-.machine-tile:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px #26372e0b;
+/* Touch screens keep a tapped card "hovered", so the lift is for a mouse only. */
+@media (hover: hover) and (pointer: fine) {
+  .machine-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px #26372e0b;
+  }
 }
 .machine-photo {
   height: 210px;
@@ -2308,7 +2313,7 @@ summary {
   height: 100%;
   background: #527044;
   border-radius: 4px;
-  transition: width 0.3s;
+  transition: transform 300ms var(--ease-out);
 }
 .progress-line small {
   font-size: 12px;
@@ -3809,4 +3814,141 @@ button.set-previous:disabled {
   font-size: 11px;
   color: #48613d;
   margin: -2px 0 6px 44px;
+}
+
+/* ---- Small responses to a touch ---- */
+/* :where keeps these below every component rule, so a component's own transition still wins. */
+:where(button, label.secondary, label.primary) {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+  touch-action: manipulation;
+}
+:where(button:active:not(:disabled), label.secondary:active, label.primary:active) {
+  transform: scale(0.97);
+}
+/* Wide rows and cards move the same distance at the edge as a small button does. */
+.machine-tile:active,
+.history-open:active,
+.history-row:active:not(:has(button:active)),
+.cardio-row:active,
+.exercise-open:active,
+.routine-button:active,
+.metric-card:active,
+.catalog-row:active {
+  transform: scale(0.99);
+}
+.bottom-nav button:active {
+  transform: scale(0.94);
+}
+.machine-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.machine-tile > * {
+  width: 100%;
+}
+
+/* Confirming a set: the tick settles in, the row takes its colour. */
+.set-table .set-row {
+  transition: background-color 180ms ease;
+}
+.set-table .set-check svg {
+  opacity: 0.45;
+  transform: scale(0.8);
+  transition:
+    transform 180ms var(--ease-out),
+    opacity 180ms ease;
+}
+.set-table .set-check.checked svg {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Dialogs rise a little as they open: from the bottom on a phone, in place on a computer. */
+.backdrop {
+  transition: opacity 200ms var(--ease-out);
+}
+.modal {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 260ms var(--ease-drawer);
+}
+.set-menu,
+.exercise-menu,
+.rest-timer,
+.toast {
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out),
+    background-color 200ms ease;
+}
+.toast {
+  transition-duration: 240ms;
+}
+.toast .toast-undo {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #ffffff1f;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.toast .toast-undo + button {
+  margin-left: 0;
+}
+@starting-style {
+  .backdrop {
+    opacity: 0;
+  }
+  .modal {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  .set-menu,
+  .exercise-menu {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  .toast {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (max-width: 640px) {
+  @starting-style {
+    .modal {
+      opacity: 0;
+      transform: translateY(32px);
+    }
+  }
+}
+
+/* The cloud breathes while records are on their way. */
+.sync-status.syncing svg {
+  animation: sync-pulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes sync-pulse {
+  to { opacity: 0.35; }
+}
+/* A new record is rare enough to celebrate. */
+.workout-summary .has-record dd {
+  animation: record-in 420ms var(--ease-out) 180ms backwards;
+}
+@keyframes record-in {
+  from { opacity: 0; transform: scale(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workout-summary .has-record dd {
+    animation: none;
+  }
+  button:active:not(:disabled),
+  .machine-tile:active {
+    transform: none;
+  }
 }

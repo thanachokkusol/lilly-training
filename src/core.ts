@@ -188,6 +188,16 @@ export const formatSet = (s: SetLog, mode: LoadMode) =>
   s.timed && s.holdSeconds != null ? secondsText(s.holdSeconds) :
   s.holdSeconds != null ? `ค้าง ${s.holdSeconds} วิ × ${s.reps ?? "ไม่ทราบ"} ครั้ง` :
     `${loadText(s, mode)} × ${s.reps ?? "ไม่ทราบ"} ครั้ง${s.type === "warmup" ? " (วอร์ม)" : s.type === "drop" ? " (ดรอป)" : s.type === "failure" ? " (จนหมดแรง)" : ""}`;
+/** Every set on one line; equal sets in a row are counted once, e.g. "30 กก. × 12 ครั้ง · 3 เซต". */
+export function formatSets(sets: SetLog[], mode: LoadMode) {
+  const groups: { text: string; count: number }[] = [];
+  for (const set of sets) {
+    const text = formatSet(set, mode), last = groups.at(-1);
+    if (last?.text === text) last.count++;
+    else groups.push({ text, count: 1 });
+  }
+  return groups.map(({ text, count }) => count > 1 ? `${text} · ${count} เซต` : text).join(" / ");
+}
 /** A set has a usable load when it is bodyweight, numeric, or kept as the original text. */
 /** Latest bodyweight measured on or before a date. */
 export function latestBodyweight(entries: Entry[], date = today()) {

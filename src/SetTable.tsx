@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { assistedLoad, loadLabel, totalLoad } from "./core";
+import { tapFeedback } from "./feedback";
 import type { ExerciseLog, SetLog } from "./types";
 
 // Old records kept a warm-up flag on every set by mistake; only the W chosen here marks a warm-up.
@@ -69,7 +70,10 @@ export default function SetTable({ x, previous, prefix = "", unit, onUnit, bodyw
     return set.load === null ? undefined : totalLoad(set, previous!.loadMode)! / divisor;
   };
   return (
-    <div className={`set-table${showRpe ? " with-rpe" : ""}`}>
+    <div className={`set-table${showRpe ? " with-rpe" : ""}`} onFocus={(e) => {
+      // Typing replaces the suggested number instead of adding digits to it.
+      if (e.target instanceof HTMLInputElement && e.target.type === "number") e.target.select();
+    }}>
       {configurable && (
         <div className="load-input" role="group" aria-label={`${prefix}วิธีกรอกน้ำหนัก`}>
           {inputs.map(([key, text]) => (
@@ -149,7 +153,7 @@ export default function SetTable({ x, previous, prefix = "", unit, onUnit, bodyw
                 </select>
               )}
               <button type="button" className={`set-check ${a.done ? "checked" : ""}`} aria-label={`ยืนยัน${label}`}
-                aria-pressed={a.done} onClick={() => toggle(j)}>
+                aria-pressed={a.done} onClick={() => { tapFeedback(); toggle(j); }}>
                 <Check size={18} />
               </button>
               <button type="button" className={`set-remove${confirmRemove === a.id ? " confirm" : ""}`}

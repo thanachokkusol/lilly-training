@@ -21,7 +21,7 @@ export type NutritionTarget = {
   valid_from: string;
   set_by: string;
 } & Record<keyof Nutrients, number | null>;
-export type MealRecord = { meal: Meal; blobs?: Blob[]; pending: boolean };
+export type MealRecord = { meal: Meal; blobs?: (Blob | undefined)[]; pending: boolean };
 
 let database: ReturnType<typeof openDB> | undefined;
 const db = () =>
@@ -50,6 +50,8 @@ async function mergeRecords(
   for (const record of records) {
     const prior = current[record.meal.id];
     if (!record.pending && prior?.pending && !synced) continue;
+    // Changed again while the upload was running: the newer copy still has to go up.
+    if (synced && prior && JSON.stringify(prior.meal) !== JSON.stringify(record.meal)) continue;
     const matchingPaths =
       prior?.meal.photos.join() === record.meal.photos.join();
     current[record.meal.id] = {
@@ -152,7 +154,7 @@ export async function loadNutritionMeals(
   return { records, cloudFailed };
 }
 
-export async function putNutritionMeal(meal: Meal, blobs: Blob[]) {
+export async function putNutritionMeal(meal: Meal, blobs?: (Blob | undefined)[]) {
   await mergeRecords(meal.user_id, [
     { meal, blobs, pending: meal.user_id !== "local" },
   ]);
@@ -162,7 +164,8 @@ export async function nutritionReport(
   userId: string,
   day = localMealTime().slice(0, 10),
 ) {
-  const { records } = await loadNutritionMeals(userId, undefined, day, day);
+  const loaded = await loadNutritionMeals(userId, undefined, day, day);
+  const records = loaded.records.filter((record) => record.meal.confirmed);
   return records.length
     ? formatNutritionReport(
         day,

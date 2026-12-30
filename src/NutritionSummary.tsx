@@ -93,22 +93,26 @@ function LeftToEat({
   totals: Nutrients;
   onPick?: (items: FoodItem[]) => void;
 }) {
-  const left = remainingOf(goal as Partial<Nutrients>, totals);
+  const left = remainingOf(goal, totals);
+  const kcal = left.kcal ?? 0;
   const ideas = onPick ? suggestMeals(left) : [];
-  const done = left.kcal < 80;
+  const done = kcal < 80;
   return (
     <section className="left-to-eat" aria-label="เหลือกินได้วันนี้">
       <div className="left-to-eat-head">
-        <h4>{left.kcal < 0 ? "วันนี้เกินเป้าแล้ว" : done ? "วันนี้ครบเป้าแล้ว" : "เหลือกินได้อีก"}</h4>
-        <strong>{left.kcal < 0 ? `+${number(-left.kcal)}` : number(left.kcal)} kcal</strong>
+        <h4>{kcal < 0 ? "วันนี้เกินเป้าแล้ว" : done ? "วันนี้ครบเป้าแล้ว" : "เหลือกินได้อีก"}</h4>
+        <strong className={kcal < 0 ? "over" : undefined}>{kcal < 0 ? `+${number(-kcal)}` : number(kcal)} kcal</strong>
       </div>
       <div className="left-to-eat-macros">
-        {macros.map((macro) => (
-          <span key={macro.key} className={left[macro.key] < 0 ? "over" : undefined}>
-            <i style={{ background: macro.color }} aria-hidden="true" />
-            {macro.label} {left[macro.key] < 0 ? `เกิน ${roundEstimate(-left[macro.key])}` : `${roundEstimate(left[macro.key])}`} g
-          </span>
-        ))}
+        {macros.map((macro) => {
+          const rest = left[macro.key];
+          return rest !== null && (
+            <span key={macro.key} className={rest < 0 ? "over" : undefined}>
+              <i style={{ background: macro.color }} aria-hidden="true" />
+              {macro.label} {rest < 0 ? `เกิน ${roundEstimate(-rest)}` : roundEstimate(rest)} g
+            </span>
+          );
+        })}
       </div>
       {ideas.length > 0 && (
         <ul className="meal-ideas" aria-label="เมนูแนะนำ">
@@ -268,7 +272,7 @@ export function DailySummary({
                 </div>
                 {goal !== null && (
                   <div className="macro-track" style={{ background: macro.track }}>
-                    <div style={{ width: `${Math.min(eaten / goal, 1) * 100}%`, background: macro.color }} />
+                    <div style={{ transform: `translateX(${Math.min(eaten / goal, 1) * 100 - 100}%)`, background: macro.color }} />
                   </div>
                 )}
               </div>
