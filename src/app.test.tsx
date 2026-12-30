@@ -345,6 +345,8 @@ it("combines library instructions with machine notes and lets users edit before 
   fireEvent.click(dialog.getByRole("button", { name: "แก้วิธีเล่น" }));
   fireEvent.change(dialog.getByLabelText("วิธีเล่น"), { target: { value: "ดันตามแนวมือจับ" } });
   fireEvent.click(dialog.getByRole("button", { name: "บันทึก" }));
+  // The open editor holds the same text, so wait for it to close before opening the next one.
+  await waitFor(() => expect(dialog.queryByRole("button", { name: "บันทึก" })).toBeNull());
   await waitFor(() => expect(dialog.getByText("ดันตามแนวมือจับ")).toBeTruthy());
   fireEvent.click(dialog.getByRole("button", { name: "แก้การตั้งเครื่อง" }));
   fireEvent.change(dialog.getByLabelText("การตั้งเครื่อง"), { target: { value: "เบาะระดับ 7" } });
