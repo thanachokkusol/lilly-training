@@ -11,6 +11,9 @@ import {
   duration,
   bestSet,
   machineHistory,
+  cardioPace,
+  formatPace,
+  parsePace,
 } from "./core";
 import type { Entry, Cardio } from "./types";
 const log = (id: string, patch: Partial<Cardio> = {}): Entry => ({
@@ -41,6 +44,27 @@ const machine = (id: string, name: string, loadMode = "total"): Entry => ({
   version: 0,
   dirty: false,
   data: { name, loadMode },
+});
+describe("pace", () => {
+  it("reads pace the way a watch shows it and stores the matching speed", () => {
+    for (const text of ["7:30", "7.30", "7'30\"", "7’30”", " 7:30 "]) expect(parsePace(text)).toBe(8);
+    expect(parsePace("8")).toBe(7.5);
+    expect(parsePace("")).toBeNull();
+    for (const text of ["7:60", "7.5", "0:00", "fast"]) expect(() => parsePace(text)).toThrow("pace");
+  });
+  it("shows old km/h records as pace and carries rounded seconds into minutes", () => {
+    expect(formatPace(4.5)).toBe("13:20");
+    expect(formatPace(3600 / 479.6)).toBe("8:00");
+  });
+  it("averages distance and time for walks and runs only", () => {
+    const run = { activity: "วิ่ง", seconds: 1800, distance: 4, speed: null };
+    expect(cardioPace(run)).toBe("7:30");
+    expect(cardioPace({ ...run, activity: "ปั่นจักรยาน" })).toBeNull();
+    expect(cardioPace({ ...run, distance: null })).toBeNull();
+    const report = coachMessage([log("p", { speed: 4.5 })], "2026-11-19", "2026-11-15", 150);
+    expect(report).toContain("pace 13:20 นาที/กม.");
+    expect(report).not.toContain("กม./ชม.");
+  });
 });
 describe("time and reporting", () => {
   it("a report for yesterday does not include a later workout", () => {

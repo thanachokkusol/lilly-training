@@ -1047,3 +1047,26 @@ it("opens set entry within two taps from a machine and joins today's draft", asy
   );
   expect(drafts.length).toBeGreaterThan(0);
 }, 20000);
+it("enters pace instead of km/h and keeps an untouched speed exact", async () => {
+  await save("cardio", {
+    date: today(), week: weekOf(today()), activity: "วิ่ง", seconds: 1800, distance: 4, speed: 4.7,
+    incline: null, kcal: null, status: "confirmed", walkGoal: false, note: "",
+  }, "pace-log");
+  const open = async () => {
+    fireEvent.click((await screen.findAllByRole("button", { name: "Cardio" }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: /วิ่ง.*pace/ }));
+    return within(await screen.findByRole("dialog"));
+  };
+  const stored = async () => (await allEntries()).find((entry) => entry.id === "pace-log")!.data.speed;
+  render(<App />);
+  let dialog = await open();
+  const field = () => dialog.getByLabelText(/^Pace/) as HTMLInputElement;
+  expect(field().value).toBe("12:46");
+  fireEvent.submit(field().form!);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await stored()).toBe(4.7);
+  dialog = await open();
+  fireEvent.change(field(), { target: { value: "7:30" } });
+  fireEvent.submit(field().form!);
+  await waitFor(async () => expect(await stored()).toBe(8));
+});

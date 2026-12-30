@@ -83,6 +83,9 @@ import {
   duration,
   timeInput,
   parseTime,
+  parsePace,
+  formatPace,
+  cardioPace,
   loadLabel,
   formatSet,
   latestExercise,
@@ -978,7 +981,8 @@ function latestWorkoutGym(entries: Entry[], date: string) {
 }
 
 const cardioSummary = (cardio: Cardio) =>
-  [minuteDuration(cardio.seconds), cardio.distance != null && `${cardio.distance} กม.`]
+  [minuteDuration(cardio.seconds), cardio.distance != null && `${cardio.distance} กม.`,
+    cardioPace(cardio) && `pace ${cardioPace(cardio)}`]
     .filter(Boolean).join(" · ");
 
 function Today({ nav }: { nav: (p: string) => void }) {
@@ -3240,7 +3244,8 @@ function CardioPage({ openReport = false, nutritionUser }: { openReport?: boolea
               <small>
                 {e.data.distance !== null
                   ? `${e.data.distance} กม.`
-                  : "ไม่ได้บันทึกระยะ"}{" "}
+                  : "ไม่ได้บันทึกระยะ"}
+                {cardioPace(e.data) && ` · pace ${cardioPace(e.data)}`}{" "}
                 · {e.data.status === "confirmed" ? "ยืนยันแล้ว" : "รอตรวจ"}
               </small>
             </div>
@@ -3371,6 +3376,13 @@ function CardioForm({ entry, close }: { entry?: Entry; close: () => void }) {
   const actualWeek = date ? weekOf(date) : "";
   const week = weekOverride ?? actualWeek;
   const goal = entries.find((e) => e.id === "settings-main" && !e.deleted)?.data.cardioGoal ?? 150;
+  const savedPace = c?.speed ? formatPace(c.speed) : "";
+  let averagePace: string | null = null;
+  try {
+    averagePace = cardioPace({ activity, seconds: parseTime(time), distance: Number(distance) || null, speed: null });
+  } catch {
+    // An incomplete duration has no pace.
+  }
   let previewSeconds: number | null = null;
   if (week && date && weekOf(week) === week) {
     try {
@@ -3427,7 +3439,8 @@ function CardioForm({ entry, close }: { entry?: Entry; close: () => void }) {
                 activity,
                 seconds,
                 distance: distance === "" ? null : Number(distance),
-                speed: number(f.get("speed")),
+                // Untouched text keeps the exact stored speed instead of one rounded to a second of pace.
+                speed: String(f.get("pace") ?? "") === savedPace ? c?.speed ?? null : parsePace(String(f.get("pace") ?? "")),
                 incline: number(f.get("incline")),
                 kcal: number(f.get("kcal")),
                 status: f.get("confirmed") ? "confirmed" : "review",
@@ -3595,13 +3608,13 @@ function CardioForm({ entry, close }: { entry?: Entry; close: () => void }) {
               onChange={(e) => setDistance(e.target.value)}
             />
           </Field>
-          <Field label="ความเร็ว (กม./ชม.)">
+          <Field label="Pace (นาที:วินาที ต่อ กม.)">
             <input
-              name="speed"
-              type="number"
-              min="0"
-              step="0.1"
-              defaultValue={draft.initial.speed ?? c?.speed ?? ""}
+              name="pace"
+              type="text"
+              autoComplete="off"
+              placeholder={averagePace ? `เฉลี่ย ${averagePace} จากระยะและเวลา` : "เช่น 7:30"}
+              defaultValue={draft.initial.pace ?? savedPace}
             />
           </Field>
           <Field label="ความชัน (%)">
@@ -3659,7 +3672,7 @@ function CardioForm({ entry, close }: { entry?: Entry; close: () => void }) {
           <textarea
             name="note"
             defaultValue={draft.initial.note ?? c?.note}
-            placeholder="เช่น ชดเชยสัปดาห์ก่อน / ปรับความเร็วระหว่างเดิน"
+            placeholder="เช่น ชดเชยสัปดาห์ก่อน / ปรับ pace ระหว่างเดิน"
           />
         </Field>
         <label className="check-label confirm">

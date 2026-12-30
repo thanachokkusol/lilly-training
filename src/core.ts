@@ -1,4 +1,4 @@
-import type { Entry, Session, LoadMode, SetLog, ExerciseLog, Machine } from "./types";
+import type { Cardio, Entry, Session, LoadMode, SetLog, ExerciseLog, Machine } from "./types";
 import { isStretch } from "./stretchTraining";
 import { catalogIdOf } from "./muscles";
 import { catalogLinks } from "./catalogLinks";
@@ -294,6 +294,27 @@ export function cardioTotals(
     count: logs.length,
   };
 }
+// Pace is what watches show: minutes and seconds per kilometre. Logs keep storing km/h, so old
+// records and the energy estimate need no migration.
+export function formatPace(kmh: number) {
+  const seconds = Math.round(3600 / kmh);
+  return `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, "0")}`;
+}
+export function parsePace(text: string): number | null {
+  const value = text.trim();
+  if (!value) return null;
+  // 7:30, 7.30 and the watch's own 7'30" all mean seven and a half minutes; a bare 8 means 8:00.
+  const match = /^(\d{1,3})(?:\s*[:.'’′]\s*([0-5]\d))?\s*(?:["”″]|'')?$/.exec(value);
+  const seconds = match ? Number(match[1]) * 60 + Number(match[2] ?? 0) : 0;
+  if (!seconds) throw Error("กรอก pace เป็น นาที:วินาที ต่อ กม. เช่น 7:30");
+  return 3600 / seconds;
+}
+// The pace that was entered, or the average from distance and time when walking or running.
+export function cardioPace(data: { activity: string; seconds: number; distance: number | null; speed: number | null }) {
+  if (data.speed) return formatPace(data.speed);
+  return data.distance && data.seconds > 0 && /เดิน|วิ่ง/.test(data.activity)
+    ? formatPace(data.distance / (data.seconds / 3600)) : null;
+}
 export const minuteDuration = (s: number) => {
   const n = Math.max(0, Math.round(s));
   return `${Math.floor(n / 60)} นาที ${(n % 60).toString().padStart(2, "0")} วินาที`;
@@ -374,7 +395,7 @@ export function coachMessage(
       time: minuteDuration(e.data.seconds),
       extra: [
         e.data.distance !== null ? `ระยะ ${e.data.distance} กม.` : "",
-        e.data.speed !== null ? `ความเร็ว ${e.data.speed} กม./ชม.` : "",
+        cardioPace(e.data as Cardio) ? `pace ${cardioPace(e.data as Cardio)} นาที/กม.` : "",
         e.data.incline !== null ? `ชัน ${e.data.incline}%` : "",
         e.data.kcal !== null ? `${e.data.kcal} kcal ตามเครื่อง` : "",
       ]

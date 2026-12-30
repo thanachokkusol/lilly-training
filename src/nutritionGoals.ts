@@ -1,3 +1,4 @@
+import { formatPace } from "./core";
 import type { Entry } from "./types";
 import type { Nutrients } from "./nutritionData";
 
@@ -102,7 +103,7 @@ function cardioEnergy(data: any, weight: number): ExerciseEnergy | null {
       ? 0.1 * metersPerMinute + 1.8 * metersPerMinute * grade + 3.5
       : 0.2 * metersPerMinute + 0.9 * metersPerMinute * grade + 3.5;
     const gross = (vo2 * weight / 1000) * 5 * minutes;
-    return { label: data.activity, minutes, kcal: Math.max(0, gross - rest), basis: `ความเร็ว ${kmh.toFixed(1)} กม./ชม.` };
+    return { label: data.activity, minutes, kcal: Math.max(0, gross - rest), basis: `pace ${formatPace(kmh)} นาที/กม.` };
   }
   const met = activityMets.find(([pattern]) => pattern.test(data.activity))?.[1] ?? 5;
   return { label: data.activity, minutes, kcal: (met - 1) * weight * (minutes / 60), basis: `${met} MET` };

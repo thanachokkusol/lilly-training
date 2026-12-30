@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Modal } from "./App";
-import { addDays, dateLabel, formatSet, minuteDuration, today } from "./core";
+import { addDays, cardioPace, dateLabel, formatSet, minuteDuration, today } from "./core";
 import type { Cardio, Entry, Session } from "./types";
 
 const weekdays = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
@@ -110,7 +110,7 @@ export default function TrainingCalendar({ entries }: { entries: Entry[] }) {
               return (
                 <article key={entry.id}>
                   <strong>{cardio.activity}</strong>
-                  <p>{minuteDuration(cardio.seconds)}{cardio.distance != null && ` · ${cardio.distance} กม.`}</p>
+                  <p>{minuteDuration(cardio.seconds)}{cardio.distance != null && ` · ${cardio.distance} กม.`}{cardioPace(cardio) && ` · pace ${cardioPace(cardio)}`}</p>
                 </article>
               );
             })}
